@@ -272,7 +272,8 @@ export async function refundPayment(
   // Solo una vez, aunque se pulse dos veces a la vez
   const updated = await db
     .update(payment)
-    .set({ status: "refunded", refundedAt: now, refundedBy: opts.refundedBy ?? null })
+    // Una marca «cuadrada» de cuando estaba cobrado ya no vale: ahora falta la rectificativa
+    .set({ status: "refunded", refundedAt: now, refundedBy: opts.refundedBy ?? null, reconciledAt: null, reconciledBy: null })
     .where(and(eq(payment.id, paymentId), eq(payment.status, "paid")))
     .returning({ id: payment.id });
   if (updated.length === 0) return { ok: false, reason: "not_paid" };

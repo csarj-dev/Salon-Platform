@@ -6,6 +6,7 @@ import { SignOutButton } from "@/components/admin/sign-out-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countPendingDeposits } from "@/lib/deposit-db";
 import { writesToKoibox } from "@/lib/koibox-sync";
+import { salonCollectors } from "@/lib/collectors";
 import { can, parseRoles } from "@/lib/permissions";
 import { loadSalonConfig } from "@/lib/salon-config";
 import { requireStaff } from "@/lib/session";
@@ -82,6 +83,9 @@ async function PanelNavLinks({ locale }: { locale: string }) {
       countLabel: tNav("pendingCount", { count: pendingDeposits }),
     });
   }
+  // Reservas web: solo si algún cobrador cobra el depósito con tarjeta en la web
+  const byCard = [...salonCollectors(config).byId.values()].some((c) => c.deposit.mode === "card");
+  if (showDeposits && byCard) items.push({ href: "/admin/payments", label: tNav("payments") });
   if (settings) items.push({ href: "/admin/collectors", label: tNav("collectors") });
   if (settings && writesToKoibox(config)) items.push({ href: "/admin/koibox", label: tNav("koibox") });
   if (can(role, "users.manage")) items.push({ href: "/admin/users", label: tNav("users") });

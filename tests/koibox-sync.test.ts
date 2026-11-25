@@ -24,6 +24,7 @@ import {
 } from "../lib/koibox-sync";
 import { salonConfigSchema } from "../lib/salon-config";
 import { checkKoiboxSales } from "../lib/koibox-sales";
+import { listWebPayments, setPaymentsReconciled } from "../lib/web-payments";
 
 const config = salonConfigSchema.parse({
   name: "Salón de prueba",
@@ -591,5 +592,35 @@ describe("checkKoiboxSales", () => {
     expect(s).toMatchObject({ checked: 0, settled: 0 });
     expect(s.failed).toHaveLength(1);
     expect((await paymentRow(a.paymentId)).koiboxCheck).toBeNull();
+  });
+});
+
+
+describe("listWebPayments y la marca a mano", () => {
+  const week = { from: new Date(`${MON}T00:00:00Z`), to: new Date("2026-11-09T00:00:00Z") };
+
+  it("lista los pagos de las citas de la semana con su cuadre; marcar y desmarcar a mano", async () => {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    const [p] = await db
+      .insert(payment)
+      .values({
+        appointmentId: id, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+        orderCode: "1234List0001", amountCents: 1500, status: "paid", notifiedAt: NOW, koiboxCheck: "no_sale",
+      })
+      .returning({ id: payment.id });
+
+    const [r] = await listWebPayments(week);
+    expect(r).toMatchObject({
+      paymentId: p.id, status: "paid", amountCents: 1500, orderCode: "1234List0001", check: "no_sale",
+      appointmentId: id, clientName: "Laura Gómez", serviceName: "Lifting de pestañas", test: true,
+      inKoibox: false, reconciledAt: null,
+    });
+    expect(await listWebPayments(week, { collector: "otro" })).toEqual([]);
+    expect(await listWebPayments({ from: week.to, to: new Date("2026-11-16T00:00:00Z") })).toEqual([]);
+
+    expect(await setPaymentsReconciled([p.id], true, null, NOW)).toBe(1);
+    expect((await listWebPayments(week))[0].reconciledAt).toEqual(NOW);
+    expect(await setPaymentsReconciled([p.id], false, null, NOW)).toBe(1);
+    expect((await listWebPayments(week))[0].reconciledAt).toBeNull();
   });
 });
