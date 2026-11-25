@@ -1,6 +1,6 @@
 import { createTranslator } from "next-intl";
 import { appUrl } from "../app-url";
-import { formatDateTime, formatPrice } from "../format";
+import { formatDateLong, formatDateTime, formatPrice } from "../format";
 import type { SalonConfig } from "../salon-config";
 import type { EmailMessage } from "./driver";
 import { buildIcs } from "./ics";
@@ -109,7 +109,7 @@ export function buildAppointmentEmail(
       intro.push(
         t("cancellation.depositSaved", {
           amount: formatPrice(data.savedDeposit.cents, data.locale, config.currency),
-          date: formatDateTime(data.savedDeposit.expiresAt, data.locale, config.timezone),
+          date: formatDateLong(data.savedDeposit.expiresAt, data.locale, config.timezone),
         }),
       );
     } else if (data.depositCents !== null) {
@@ -130,7 +130,7 @@ export function buildAppointmentEmail(
     // Sin depósito guardado no hay nada que contar: se corta y queda como fallido en email_log
     if (!data.savedDeposit) throw new Error("La cita no tiene depósito guardado");
     const amount = formatPrice(data.savedDeposit.cents, data.locale, config.currency);
-    const date = formatDateTime(data.savedDeposit.expiresAt, data.locale, config.timezone);
+    const date = formatDateLong(data.savedDeposit.expiresAt, data.locale, config.timezone);
     const { html, text } = renderEmail({
       ...layoutBase,
       preheader: t("depositSaved.preheader", { amount, date }),

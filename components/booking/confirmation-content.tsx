@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { getConfirmation } from "@/lib/appointment-view";
 import { collectorForAppointment } from "@/lib/collectors-db";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatDateLong, formatDateTime, formatPrice } from "@/lib/format";
 import { loadSalonConfig } from "@/lib/salon-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp-link";
 import { cn } from "@/lib/utils";
@@ -259,7 +259,7 @@ export async function ConfirmationContent({ params, searchParams }: Props) {
         <p key={s.id} className="mt-3 rounded-lg bg-success/10 p-3 text-sm leading-relaxed">
           {t("depositSaved", {
             amount: formatPrice(s.amountCents, locale, config.currency),
-            date: formatDateTime(s.expiresAt, locale, zone),
+            date: formatDateLong(s.expiresAt, locale, zone),
           })}
         </p>
       ))}

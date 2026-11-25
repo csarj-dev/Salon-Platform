@@ -10,7 +10,7 @@ import { textAction } from "@/components/admin/panel-ui";
 import { ResendEmailButton } from "@/components/admin/resend-email-button";
 import { RetryKoiboxButton } from "@/components/admin/retry-koibox-button";
 import { ValidateButton } from "@/components/admin/validate-button";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatDateLong, formatDateTime, formatPrice } from "@/lib/format";
 import { koiboxWorkKey } from "@/lib/koibox/card-state";
 import { paymentsForAppointment } from "@/lib/payments-db";
 import { depositPaidAt, depositsSavedFrom, depositsUsedBy, savedDepositExpiry } from "@/lib/deposit-credits";
@@ -107,6 +107,8 @@ export async function AppointmentDetail({
   ]);
 
   const fmt = (d: Date) => formatDateTime(d, locale, zone);
+  // Hasta cuándo vale un depósito guardado: meses vista, con el año
+  const day = (d: Date) => formatDateLong(d, locale, zone);
   const waKey =
     data.status === "expired" ? "contactExpired" : data.status === "pending_deposit" ? "contactPending" : "contactGeneric";
   // Con un depósito guardado de esta cita sin usar, el WhatsApp le cuenta eso (como el correo)
@@ -118,7 +120,7 @@ export async function AppointmentDetail({
           salon: salonName,
           id: data.id,
           amount: formatPrice(savedLive.reduce((sum, s) => sum + s.amountCents, 0), locale, currency),
-          date: fmt(new Date(Math.min(...savedLive.map((s) => s.expiresAt.getTime())))),
+          date: day(new Date(Math.min(...savedLive.map((s) => s.expiresAt.getTime())))),
         })
       : tWa(waKey, { name: data.clientName, salon: salonName, id: data.id, service: data.serviceName, when: fmt(data.startsAt) });
   const whatsappHref = buildWhatsAppLink(toWhatsAppNumber(data.clientPhone, phoneCountryCode), whatsappText);
@@ -139,8 +141,8 @@ export async function AppointmentDetail({
   // «Guardar el depósito» al cobrar en caja el servicio entero: cita ya empezada, depósito pagado,
   // sin devolver y sin nada guardado todavía
   const savedConfig = config.booking.deposit.saved;
+  // Sin `actionable`: este botón es justo para citas que ya han empezado
   const showKeepAtTill =
-    actionable &&
     canValidate &&
     savedConfig !== undefined &&
     (data.status === "booked" || data.status === "completed") &&
@@ -217,10 +219,10 @@ export async function AppointmentDetail({
         {s.usedAt && s.usedAppointmentId !== null
           ? t("savedDeposit.used", { amount: money(s.amountCents), id: s.usedAppointmentId })
           : s.expiresAt.getTime() <= now
-            ? t("savedDeposit.expired", { amount: money(s.amountCents), date: fmt(s.expiresAt) })
+            ? t("savedDeposit.expired", { amount: money(s.amountCents), date: day(s.expiresAt) })
             : s.origin === "paid_in_full"
-              ? t("savedDeposit.keptAtTill", { amount: money(s.amountCents), date: fmt(s.expiresAt) })
-              : t("savedDeposit.kept", { amount: money(s.amountCents), date: fmt(s.expiresAt) })}
+              ? t("savedDeposit.keptAtTill", { amount: money(s.amountCents), date: day(s.expiresAt) })
+              : t("savedDeposit.kept", { amount: money(s.amountCents), date: day(s.expiresAt) })}
       </p>,
     );
   }
@@ -290,7 +292,7 @@ export async function AppointmentDetail({
         <KeepDepositButton
           appointmentId={data.id}
           amount={money(data.depositCents)}
-          until={fmt(savedDepositExpiry(new Date(now), savedConfig.months, zone))}
+          until={day(savedDepositExpiry(new Date(now), savedConfig.months, zone))}
         />
       )}
       {showCancel && (

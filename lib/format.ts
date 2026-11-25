@@ -36,6 +36,11 @@ export function formatDayChip(
   };
 }
 
+// "2 de mayo de 2027": fechas lejanas, como hasta cuándo vale un depósito guardado
+export function formatDateLong(date: Date, locale: string, zone: string): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: zone }).format(date);
+}
+
 // "lunes, 2 de noviembre, 10:30"
 export function formatDateTime(date: Date, locale: string, zone: string): string {
   return `${formatDayLong(date, locale, zone)}, ${formatTime(date, locale, zone)}`;
