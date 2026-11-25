@@ -56,12 +56,22 @@ type StoredAppointment = {
   tags: KoiboxTag[];
 };
 
+// Venta de Koibox: aquí solo las crea el test (la API real no deja crearlas)
+export type FakeSale = {
+  appointmentId: number;
+  total: number; // euros
+  paymentMethod: number; // 8 = Online
+  rectified?: boolean;
+  rectifies?: number | null; // id de la venta que rectifica
+};
+
 type Center = {
   seed: FakeSeed & { centerId: number };
   schedules: KoiboxSchedule[];
   blocks: KoiboxBlock[];
   clients: KoiboxClient[];
   appointments: StoredAppointment[];
+  sales: (FakeSale & { id: number })[];
   nextId: number;
   calls: number[]; // instantes de las últimas llamadas, para el límite
 };
@@ -119,6 +129,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       })),
       clients,
       appointments: [],
+      sales: [],
       nextId: Math.max(maxId + 1, opts.firstId ?? 1),
       calls: [],
     });
@@ -344,6 +355,23 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       return page(url, items);
     }
 
+    if (method === "GET" && path === "/ventas/") {
+      const one = url.searchParams.get("cita__id");
+      const ids = [...list(url.searchParams.get("cita__id__in")), ...(one ? [one] : [])].map(Number);
+      const items = center.sales
+        .filter((s) => ids.length === 0 || ids.includes(s.appointmentId))
+        .map((s) => ({
+          id: s.id,
+          total: s.total,
+          forma_pago: { value: s.paymentMethod, text: s.paymentMethod === 8 ? "Online" : "Otra" },
+          is_pagada: true,
+          is_rectificada: s.rectified ?? false,
+          venta_original_rectificar: s.rectifies ?? null,
+          cita: s.appointmentId,
+        }));
+      return page(url, items);
+    }
+
     const one = /^\/agenda\/(\d+)\/$/.exec(path);
     if (one) {
       const appointment = center.appointments.find((a) => a.id === Number(one[1]));
@@ -404,6 +432,14 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
     },
     // Llamadas recibidas, en orden (para comprobar qué se pidió)
     calls: log,
+    // Apunta una venta en un centro (como haría recepción en la caja). Devuelve su id.
+    addSale(key: string, sale: FakeSale): number {
+      const c = centers.get(key);
+      if (!c) throw new Error(`No hay centro con la clave ${key}`);
+      const id = c.nextId++;
+      c.sales.push({ ...sale, id });
+      return id;
+    },
     // Datos de un centro, para mirarlos en los tests
     center(key: string) {
       const c = centers.get(key);

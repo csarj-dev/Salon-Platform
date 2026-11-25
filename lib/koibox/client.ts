@@ -23,6 +23,7 @@ import type {
   KoiboxClientInput,
   KoiboxKeyInfo,
   KoiboxPage,
+  KoiboxSale,
   KoiboxService,
   KoiboxBlock,
   KoiboxSchedule
@@ -57,6 +58,8 @@ export interface KoiboxApi {
   listAppointments(q: ListAppointmentsQuery): Promise<KoiboxAppointment[]>;
   listSchedules(): Promise<KoiboxSchedule[]>;
   listBlocks(q: { to: string }): Promise<KoiboxBlock[]>;
+  // Ventas de unas citas (por id de Koibox). Solo lectura.
+  listSales(appointmentIds: number[]): Promise<KoiboxSale[]>;
 }
 
 export type KoiboxClientOptions = {
@@ -225,6 +228,11 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
     // Bloqueos que empiezan hasta `to`. Pedimos también los antiguos porque uno que se
     // repite cada semana pudo crearse hace meses y seguir vigente.
     listBlocks: ({ to }) => listAll<KoiboxBlock>("/bloqueos/", { fecha__lte: to }),
+
+    async listSales(appointmentIds) {
+      if (appointmentIds.length === 0) return [];
+      return listAll<KoiboxSale>("/ventas/", { cita__id__in: appointmentIds });
+    },
   };
 }
 

@@ -218,6 +218,13 @@
       "when": 1795539171110,
       "tag": "0030_deposit_saved_at_till",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795606206165,
+      "tag": "0031_payment_koibox_check",
+      "breakpoints": true
     }
   ]
 }

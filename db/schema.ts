@@ -452,6 +452,14 @@ export const payment = pgTable(
     refundedAt: timestamp("refunded_at", { withTimezone: true }),
     // Quién del equipo hizo la devolución (auditoría). null = un script, o se borró ese usuario.
     refundedBy: text("refunded_by").references(() => user.id, { onDelete: "set null" }),
+    // Cuadre con Koibox (lib/koibox-sales.ts): lo que vimos la última vez en sus ventas, cuándo y
+    // con qué venta. Ver SaleCheck en lib/koibox/sales.ts.
+    koiboxCheck: text("koibox_check"),
+    koiboxCheckedAt: timestamp("koibox_checked_at", { withTimezone: true }),
+    koiboxSaleId: integer("koibox_sale_id"),
+    // Marcado a mano como cuadrado en Koibox (para lo que la lectura no ve, p. ej. una venta «Mixto»)
+    reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+    reconciledBy: text("reconciled_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     index("payment_appointment_idx").on(t.appointmentId),
@@ -465,6 +473,10 @@ export const payment = pgTable(
       sql`${t.status} = 'created' OR ${t.notifiedAt} IS NOT NULL`,
     ),
     check("payment_refunded_has_time", sql`${t.status} <> 'refunded' OR ${t.refundedAt} IS NOT NULL`),
+    check(
+      "payment_koibox_check_valid",
+      sql`${t.koiboxCheck} IS NULL OR ${t.koiboxCheck} IN ('online', 'not_online', 'no_sale', 'refund_pending', 'refund_done')`,
+    ),
   ],
 );
 

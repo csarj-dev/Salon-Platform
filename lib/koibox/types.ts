@@ -140,6 +140,19 @@ export type KoiboxBlock = {
   is_online?: boolean;
 };
 
+// GET /api/ventas/ (solo lectura: Koibox no deja crear ventas por la API, respuesta de nov. 2026).
+// Una venta tiene una sola forma de pago; «Mixto» solo separa efectivo y tarjeta.
+export type KoiboxSale = {
+  id: number;
+  fecha?: string;
+  total: number; // euros, con impuestos y descuentos
+  forma_pago: KoiboxRef | null; // 8 = Online
+  is_pagada?: boolean;
+  is_rectificada?: boolean; // se hizo una venta rectificativa de esta
+  venta_original_rectificar?: number | null; // esta es la rectificativa de esa venta
+  cita?: number | null; // id de la cita en Koibox
+};
+
 // Saca el número de un campo que puede venir como objeto o como número
 export function refId(ref: KoiboxRef | null | undefined): number | null {
   if (ref == null) return null;

@@ -23,6 +23,7 @@ import {
   type KoiboxApiFor,
 } from "../lib/koibox-sync";
 import { salonConfigSchema } from "../lib/salon-config";
+import { checkKoiboxSales } from "../lib/koibox-sales";
 
 const config = salonConfigSchema.parse({
   name: "Salón de prueba",
@@ -520,5 +521,75 @@ describe("syncPendingKoibox", () => {
     expect(await syncPendingKoibox(local, { apiFor, now: NOW })).toEqual({
       disabled: true, expired: 0, checked: 0, fixed: 0, failed: [],
     });
+  });
+});
+
+
+describe("checkKoiboxSales", () => {
+  const AFTER = new Date(`${MON}T12:00:00Z`); // la cita de las 10:00 ya pasó
+  const salesCalls = () => fake.calls.filter((c) => c.path.endsWith("/ventas/")).length;
+
+  // Cita en Koibox con el depósito pagado (o devuelto) con tarjeta
+  async function paidInKoibox(order: string, status: "paid" | "refunded" = "paid") {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    await pushAppointmentToKoibox(id, config, { apiFor, now: NOW });
+    await db.update(appointment).set({ status: "booked", depositPaidAt: NOW }).where(eq(appointment.id, id));
+    const [p] = await db
+      .insert(payment)
+      .values({
+        appointmentId: id, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+        orderCode: order, amountCents: 1500, status, notifiedAt: NOW, refundedAt: status === "refunded" ? NOW : null,
+      })
+      .returning({ id: payment.id });
+    return { paymentId: p.id, koiboxId: (await row(id)).koiboxAppointmentId as number };
+  }
+  const paymentRow = async (paymentId: number) =>
+    (await db.select().from(payment).where(eq(payment.id, paymentId)))[0];
+
+  it("sin venta y luego con venta «Online»: queda cuadrada y no se vuelve a preguntar", async () => {
+    const a = await paidInKoibox("1234Sale0001");
+    expect(await checkKoiboxSales(config, { apiFor, now: AFTER })).toEqual({ checked: 1, settled: 0, failed: [] });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("no_sale");
+
+    const saleId = fake.addSale("salon", { appointmentId: a.koiboxId, total: 15, paymentMethod: 8 });
+    expect(await checkKoiboxSales(config, { apiFor, now: AFTER })).toEqual({ checked: 1, settled: 1, failed: [] });
+    expect(await paymentRow(a.paymentId)).toMatchObject({ koiboxCheck: "online", koiboxSaleId: saleId, koiboxCheckedAt: AFTER });
+
+    const before = salesCalls();
+    expect(await checkKoiboxSales(config, { apiFor, now: AFTER })).toEqual({ checked: 0, settled: 0, failed: [] });
+    expect(salesCalls()).toBe(before);
+  });
+
+  it("cobrada en efectivo en Koibox: falta apuntarla como «Online»", async () => {
+    const a = await paidInKoibox("1234Sale0002");
+    fake.addSale("salon", { appointmentId: a.koiboxId, total: 60, paymentMethod: 1 });
+    await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("not_online");
+  });
+
+  it("devuelto: falta la rectificativa hasta que recepción la hace", async () => {
+    const a = await paidInKoibox("1234Sale0003", "refunded");
+    const saleId = fake.addSale("salon", { appointmentId: a.koiboxId, total: 15, paymentMethod: 8 });
+    await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("refund_pending");
+    fake.addSale("salon", { appointmentId: a.koiboxId, total: -15, paymentMethod: 8, rectifies: saleId });
+    await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("refund_done");
+  });
+
+  it("una cita que aún no ha empezado no se mira, y con la agenda en local no hace nada", async () => {
+    await paidInKoibox("1234Sale0004");
+    expect(await checkKoiboxSales(config, { apiFor, now: NOW })).toEqual({ checked: 0, settled: 0, failed: [] });
+    const local = { ...config, booking: { ...config.booking, availability: "local" as const } };
+    expect(await checkKoiboxSales(local, { apiFor, now: AFTER })).toEqual({ disabled: true, checked: 0, settled: 0, failed: [] });
+  });
+
+  it("si Koibox falla, lo cuenta y no toca los pagos", async () => {
+    const a = await paidInKoibox("1234Sale0005");
+    fake.failNext(403);
+    const s = await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect(s).toMatchObject({ checked: 0, settled: 0 });
+    expect(s.failed).toHaveLength(1);
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBeNull();
   });
 });
