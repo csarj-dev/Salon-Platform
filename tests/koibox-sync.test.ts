@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, pgClient } from "../db";
 import {
   appointment, client, koiboxServiceMap, location, locationService, schedule,
-  service, staff, staffService, timeOff,
+  service, staff, staffService, timeOff, payment
 } from "../db/schema";
 import { createAppointment, type BookingOptions } from "../lib/booking";
 import { createKoiboxClient, type KoiboxApi } from "../lib/koibox/client";
@@ -295,6 +295,36 @@ describe("applyKoiboxChange", () => {
       applied: true,
     });
     expect(inKoibox()[0].tags?.map((t) => t.name)).toEqual([WEB_TAG.DEPOSIT_PAID]);
+  });
+
+  it("pagada con tarjeta: nota con el pedido; la devolución la lleva el reintento y quita la etiqueta", async () => {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    await pushAppointmentToKoibox(id, config, { apiFor, now: NOW });
+    const before = new Date(NOW.getTime() - 60_000);
+    const [p] = await db
+      .insert(payment)
+      .values({
+        appointmentId: id, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+        orderCode: "1234Sync0001", amountCents: 1500, status: "paid", notifiedAt: before,
+      })
+      .returning({ id: payment.id });
+    await db.update(appointment).set({ status: "booked", depositPaidAt: before }).where(eq(appointment.id, id));
+
+    await applyKoiboxChange(id, { kind: "deposit_paid" }, config, { apiFor, now: NOW });
+    expect(inKoibox()[0].tags?.map((t) => t.name)).toEqual([WEB_TAG.DEPOSIT_PAID]);
+    expect(inKoibox()[0].notas).toMatch(/\nDepósito 15,00 € pagado online con tarjeta · pedido 1234Sync0001 · TPV .+ · pruebas$/);
+
+    // Se devuelve: el cron ve que a Koibox le falta y lo lleva
+    const later = new Date(NOW.getTime() + 3_600_000);
+    await db.update(payment).set({ status: "refunded", refundedAt: later }).where(eq(payment.id, p.id));
+    const pending = await findPendingKoiboxWork(new Date(later.getTime() + 60_000));
+    expect(pending.find((w) => w.id === id)?.work).toEqual({ kind: "change", change: { kind: "payments" } });
+    await syncPendingKoibox(config, { apiFor, now: new Date(later.getTime() + 60_000) });
+    expect(inKoibox()[0].tags ?? []).toEqual([]);
+    expect(inKoibox()[0].notas).toMatch(
+      /\nDepósito 15,00 € devuelto a la tarjeta el \d{2}\/\d{2}\/\d{4} · pedido 1234Sync0001 · hacer la venta rectificativa en Koibox/,
+    );
+    expect((await findPendingKoiboxWork(new Date(later.getTime() + 120_000))).find((w) => w.id === id)).toBeUndefined();
   });
 
   it("cancelada por la clienta: 'anulada por el usuario'; repetirlo no hace nada", async () => {

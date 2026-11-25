@@ -2,7 +2,10 @@
 // Lógica pura: sin red ni base de datos. Quien llama (lib/koibox-sync.ts) hace las peticiones.
 import { DateTime } from "luxon";
 import { formatPrice } from "../format";
-import { KOIBOX_STATUS, WEB_TAG, buildAppointmentNotes, freesSlot, withWebTag } from "./statuses";
+import { withNoteLines, type PaymentNotes } from "./payment-notes";
+import {
+  KOIBOX_STATUS, WEB_TAG, buildAppointmentNotes, freesSlot, sameTags, withWebTag, withoutWebTag,
+} from "./statuses";
 import { refId, type KoiboxAppointment, type KoiboxAppointmentInput, type KoiboxAppointmentPatch } from "./types";
 
 // Una cita de nuestra base, ya con sus ids de Koibox resueltos
@@ -19,6 +22,8 @@ export type WebBooking = {
   clientEmail: string | null;
   // Depósito pendiente de pago, si lo lleva. `collector`: a quién se paga (solo si cobra más de una)
   deposit: { cents: number; currency: string; dueAt: Date; collector?: string | null } | null;
+  // Lo que ya se sabe de sus pagos (p. ej. pagada con un depósito guardado, o al cambiarla de hora)
+  payments?: PaymentNotes;
 };
 
 // Primera línea de las notas: con ella se reconoce una cita nuestra en Koibox
@@ -33,6 +38,8 @@ export function toKoiboxAppointment(b: WebBooking): KoiboxAppointmentInput {
     const to = b.deposit.collector ? ` (cobra ${b.deposit.collector})` : "";
     lines.push(`Depósito ${formatPrice(b.deposit.cents, "es-ES", b.deposit.currency)}${to} pendiente de pago hasta el ${due}`);
   }
+  lines.push(...(b.payments?.lines ?? []));
+  const paidTag = b.payments?.tag && b.payments.tag !== "remove" ? b.payments.tag : null;
   return {
     titulo: b.serviceName,
     fecha: start.toFormat("yyyy-MM-dd"),
@@ -44,13 +51,15 @@ export function toKoiboxAppointment(b: WebBooking): KoiboxAppointmentInput {
     // "Pendiente" es el estado normal de una cita que aún no ha llegado
     estado: KOIBOX_STATUS.PENDING,
     notas: buildAppointmentNotes({ ref: b.ref, clientName: b.clientName, clientEmail: b.clientEmail, lines }),
-    tags: b.deposit ? [{ name: WEB_TAG.PAYMENT_PENDING }] : [],
+    tags: b.deposit ? [{ name: WEB_TAG.PAYMENT_PENDING }] : paidTag ? [{ name: paidTag }] : [],
   };
 }
 
 // Cosas que le pasan a la cita en nuestra web después de reservarla
 export type WebChange =
   | { kind: "deposit_paid" }
+  // Algo de sus pagos cambió (devolución, depósito guardado...): notas y etiqueta al día
+  | { kind: "payments" }
   | { kind: "deposit_expired" } // venció el plazo sin pagar
   | { kind: "cancelled_by_client" }
   | { kind: "cancelled_by_staff"; reason?: string | null }
@@ -63,22 +72,46 @@ export type MovedBy = "web" | "panel";
 
 // El PATCH que toca en Koibox, mirando cómo está ahora la cita allí.
 // null = no hay nada que cambiar (p. ej. ya estaba anulada: así repetir no hace daño).
-export function koiboxPatchFor(change: WebChange, current: KoiboxAppointment): KoiboxAppointmentPatch | null {
+// `payments`: lo que deben contar las notas y la etiqueta de sus pagos (lib/koibox/payment-notes.ts)
+export function koiboxPatchFor(
+  change: WebChange,
+  current: KoiboxAppointment,
+  payments?: PaymentNotes,
+): KoiboxAppointmentPatch | null {
   const alreadyFree = freesSlot(refId(current.estado));
-  const addNote = (line: string) => [current.notas?.trim(), line].filter(Boolean).join("\n");
+  const addNote = (line: string) => {
+    const notes = [current.notas?.trim(), line].filter(Boolean).join("\n");
+    return (payments && withNoteLines(notes, payments.lines)) ?? notes;
+  };
+  // Ya anulada allí: no se vuelve a anular, pero se apunta lo de sus pagos si falta
+  const notesOnly = (): KoiboxAppointmentPatch | null => {
+    const notas = payments ? withNoteLines(current.notas, payments.lines) : null;
+    return notas !== null ? { notas } : null;
+  };
 
   switch (change.kind) {
     case "deposit_paid":
-      if (alreadyFree) return null;
-      return { tags: withWebTag(current.tags, WEB_TAG.DEPOSIT_PAID) };
+    case "payments": {
+      // «Depósito pagado» pone su etiqueta aunque no haya datos de los pagos (validado a mano)
+      const tag = payments?.tag ?? (change.kind === "deposit_paid" ? WEB_TAG.DEPOSIT_PAID : null);
+      const patch: KoiboxAppointmentPatch = {};
+      // Una cita anulada en Koibox no cambia de etiqueta, pero sí apunta lo que pase con el dinero
+      if (!alreadyFree && tag) {
+        const next = tag === "remove" ? withoutWebTag(current.tags) : withWebTag(current.tags, tag);
+        if (!sameTags(current.tags, next)) patch.tags = next;
+      }
+      const notas = payments ? withNoteLines(current.notas, payments.lines) : null;
+      if (notas !== null) patch.notas = notas;
+      return patch.tags || patch.notas ? patch : null;
+    }
     case "deposit_expired":
       if (alreadyFree) return null;
       return { estado: KOIBOX_STATUS.CANCELLED, notas: addNote("Anulada: no se pagó el depósito a tiempo") };
     case "cancelled_by_client":
-      if (alreadyFree) return null;
+      if (alreadyFree) return notesOnly();
       return { estado: KOIBOX_STATUS.CANCELLED_BY_CLIENT, notas: addNote("Anulada por la clienta desde la web") };
     case "cancelled_by_staff": {
-      if (alreadyFree) return null;
+      if (alreadyFree) return notesOnly();
       const reason = change.reason?.replace(/\s+/g, " ").trim();
       return {
         estado: KOIBOX_STATUS.CANCELLED,

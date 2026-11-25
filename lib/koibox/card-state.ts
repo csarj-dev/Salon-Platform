@@ -30,7 +30,7 @@ export function koiboxCardState(r: KoiboxCardRow, now: Date): KoiboxCardState | 
   return null;
 }
 
-export type KoiboxWorkKey = "push" | "cleanup" | "depositPaid" | "depositExpired" | "moved" | "cancelled";
+export type KoiboxWorkKey = "push" | "cleanup" | "depositPaid" | "payments" | "depositExpired" | "moved" | "cancelled";
 
 // Qué texto explica lo que le falta a una cita en Koibox (Admin.card.koibox.work.*)
 export function koiboxWorkKey(work: KoiboxWork): KoiboxWorkKey {
@@ -39,6 +39,8 @@ export function koiboxWorkKey(work: KoiboxWork): KoiboxWorkKey {
   switch (work.change.kind) {
     case "deposit_paid":
       return "depositPaid";
+    case "payments":
+      return "payments";
     case "deposit_expired":
       return "depositExpired";
     case "moved":

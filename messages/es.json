@@ -380,6 +380,7 @@
         "work": {
           "push": "No se pudo apuntar, o no sabemos si llegó. Al reintentar, se busca antes en Koibox para no duplicarla.",
           "depositPaid": "Falta marcar en Koibox que el depósito está pagado.",
+          "payments": "Faltan en Koibox las notas de sus pagos (cobro, devolución o depósito guardado).",
           "depositExpired": "Falta anularla en Koibox: el depósito no se pagó a tiempo.",
           "cancelled": "Falta anularla en Koibox.",
           "moved": "Falta cambiarla de hora en Koibox.",

@@ -47,6 +47,17 @@ export function withWebTag(current: KoiboxTag[] | undefined, next: WebTag): Koib
   return [...own.map((t) => ({ name: t.name })), { name: next }];
 }
 
+// Quita la etiqueta de la web (p. ej. si se devolvió el depósito) y conserva las del salón
+export function withoutWebTag(current: KoiboxTag[] | undefined): KoiboxTag[] {
+  return (current ?? []).filter((t) => !WEB_TAG_NAMES.has(t.name)).map((t) => ({ name: t.name }));
+}
+
+// ¿Las mismas etiquetas, en el mismo orden? (para no mandar a Koibox un cambio que no cambia nada)
+export function sameTags(a: KoiboxTag[] | undefined, b: KoiboxTag[]): boolean {
+  const names = (a ?? []).map((t) => t.name);
+  return names.length === b.length && names.every((n, i) => n === b[i].name);
+}
+
 // Texto de las notas de la cita en Koibox. Una línea por dato, para que recepción
 // lo lea sin abrir nuestra app. `ref` es nuestro id de cita (para buscarla si hace falta).
 export type AppointmentNoteInput = {

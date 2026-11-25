@@ -80,6 +80,18 @@ describe("toKoiboxAppointment", () => {
   });
 });
 
+describe("toKoiboxAppointment · pagos", () => {
+  it("pagada con un depósito guardado: etiqueta de pagado y la línea en las notas", () => {
+    const r = toKoiboxAppointment({
+      ...booking,
+      clientEmail: null,
+      payments: { lines: ["Depósito 15,00 € pagado con un depósito guardado (de la reserva web #81)"], tag: WEB_TAG.DEPOSIT_PAID },
+    });
+    expect(r.tags).toEqual([{ name: WEB_TAG.DEPOSIT_PAID }]);
+    expect(r.notas?.split("\n").at(-1)).toBe("Depósito 15,00 € pagado con un depósito guardado (de la reserva web #81)");
+  });
+});
+
 describe("toKoiboxAppointment · cobrador", () => {
   it("si se indica, dice a quién se paga el depósito", () => {
     const r = toKoiboxAppointment({
@@ -121,6 +133,40 @@ describe("koiboxPatchFor", () => {
     const patch = koiboxPatchFor(moved, inKoibox());
     expect(patch?.estado).toBe(KOIBOX_STATUS.CANCELLED);
     expect(patch?.notas).toMatch(/\nCambiada de hora desde la web al 06\/11 16:00$/);
+  });
+
+  it("pagos: añade a las notas lo que falta y pone la etiqueta; repetir no hace nada", () => {
+    const payments = { lines: ["Depósito 15,00 € pagado online con tarjeta · pedido 1234ABCD5678 · TPV Salón"], tag: WEB_TAG.DEPOSIT_PAID };
+    const patch = koiboxPatchFor({ kind: "payments" }, inKoibox(), payments);
+    expect(patch).toEqual({
+      tags: [{ name: "VIP" }, { name: WEB_TAG.DEPOSIT_PAID }],
+      notas: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € pagado online con tarjeta · pedido 1234ABCD5678 · TPV Salón",
+    });
+    expect(koiboxPatchFor({ kind: "payments" }, inKoibox({ tags: patch?.tags, notas: patch?.notas }), payments)).toBeNull();
+    // «Depósito pagado» con los datos de la tarjeta: etiqueta y nota a la vez
+    expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox(), payments)).toEqual(patch);
+  });
+
+  it("devuelto: quita la etiqueta de la web; si ya está anulada, solo apunta la nota", () => {
+    const refunded = { lines: ["Depósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678"], tag: "remove" as const };
+    expect(koiboxPatchFor({ kind: "payments" }, inKoibox(), refunded)).toEqual({
+      tags: [{ name: "VIP" }],
+      notas: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678",
+    });
+    const cancelled = inKoibox({ estado: KOIBOX_STATUS.CANCELLED });
+    expect(koiboxPatchFor({ kind: "payments" }, cancelled, refunded)).toEqual({
+      notas: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678",
+    });
+    expect(koiboxPatchFor({ kind: "cancelled_by_staff" }, cancelled, refunded)?.notas).toMatch(/devuelto a la tarjeta/);
+  });
+
+  it("anulada con el depósito guardado: la nota de la anulación lo cuenta", () => {
+    const saved = { lines: ["Depósito 15,00 € guardado para otra cita hasta el 25/05/2027"], tag: WEB_TAG.DEPOSIT_SAVED };
+    expect(koiboxPatchFor({ kind: "cancelled_by_client" }, inKoibox(), saved)).toEqual({
+      estado: KOIBOX_STATUS.CANCELLED_BY_CLIENT,
+      notas:
+        "Reserva web #42\nClienta: Laura Gómez\nAnulada por la clienta desde la web\nDepósito 15,00 € guardado para otra cita hasta el 25/05/2027",
+    });
   });
 
   it("si ya está anulada en Koibox, no se toca (repetir no hace daño)", () => {

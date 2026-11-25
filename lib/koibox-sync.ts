@@ -1,10 +1,12 @@
 // Escribe en Koibox las citas de la web y sus cambios, y guarda en nuestra cita el resultado
 // (koibox_account, koibox_appointment_id, koibox_synced_at y, si falla, koibox_error).
 // Solo se usa con booking.availability = "koibox": entonces Koibox es quien manda en la agenda.
-import { and, asc, eq, gt, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, eq, getTableName, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { db } from "../db";
-import { appointment, appointmentService, client, koiboxServiceMap, service, staff } from "../db/schema";
+import {
+  appointment, appointmentService, client, depositCredit, koiboxServiceMap, payment, service, staff,
+} from "../db/schema";
 import { expireOverdueDeposits } from "./deposit-db";
 import { findWebAppointment, koiboxPatchFor, type MovedBy, toKoiboxAppointment, type WebChange } from "./koibox/booking";
 import { koiboxCardState } from "./koibox/card-state";
@@ -12,7 +14,8 @@ import { findOrCreateClient, type KoiboxApi } from "./koibox/client";
 import type { KoiboxAppointment } from "./koibox/types";
 import { getKoiboxClient } from "./koibox/driver";
 import { KOIBOX_OWN_LIMIT, KoiboxError, RateLimiter } from "./koibox/limits";
-import { hasSeveralCollectors, resolveCollector } from "./collectors";
+import { hasSeveralCollectors, resolveCollector, salonCollectors } from "./collectors";
+import { paymentNotes, type PaymentNotes } from "./koibox/payment-notes";
 import { koiboxWorkFor } from "./koibox/pending";
 import { resolveKoiboxTargets } from "./koibox/routing";
 import type { SalonConfig } from "./salon-config";
@@ -72,6 +75,67 @@ function mayHaveArrived(error: unknown): boolean {
   if (!(error instanceof KoiboxError)) return true; // fallo raro: mejor no dar nada por hecho
   return error.code === "network" || error.code === "server_error" || error.code === "invalid_response";
 }
+
+// Lo que deben contar en Koibox los pagos de una cita: cobros con tarjeta (y devoluciones),
+// depósitos guardados con los que se pagó y los que se guardaron de ella
+export async function loadPaymentNotes(appointmentId: number, config: SalonConfig): Promise<PaymentNotes> {
+  const [appt] = await db
+    .select({ depositPaidAt: appointment.depositPaidAt })
+    .from(appointment)
+    .where(eq(appointment.id, appointmentId));
+  const [cards, usedSaved, savedFrom] = await Promise.all([
+    db
+      .select({
+        amountCents: payment.amountCents,
+        orderCode: payment.orderCode,
+        collector: payment.collector,
+        environment: payment.environment,
+        refundedAt: payment.refundedAt,
+      })
+      .from(payment)
+      .where(and(eq(payment.appointmentId, appointmentId), inArray(payment.status, ["paid", "refunded"])))
+      .orderBy(asc(payment.id)),
+    db
+      .select({ amountCents: depositCredit.amountCents, sourceAppointmentId: depositCredit.sourceAppointmentId })
+      .from(depositCredit)
+      .where(eq(depositCredit.usedAppointmentId, appointmentId))
+      .orderBy(asc(depositCredit.id)),
+    db
+      .select({ amountCents: depositCredit.amountCents, expiresAt: depositCredit.expiresAt, origin: depositCredit.origin })
+      .from(depositCredit)
+      .where(eq(depositCredit.sourceAppointmentId, appointmentId))
+      .orderBy(asc(depositCredit.id)),
+  ]);
+  const { byId } = salonCollectors(config);
+  return paymentNotes(
+    {
+      depositPaid: appt?.depositPaidAt != null,
+      cards: cards.map((c) => ({
+        amountCents: c.amountCents,
+        orderCode: c.orderCode,
+        collectorLabel: byId.get(c.collector)?.label ?? c.collector,
+        test: c.environment === "test",
+        refundedAt: c.refundedAt,
+      })),
+      usedSaved,
+      savedFrom,
+    },
+    config.currency,
+    config.timezone,
+  );
+}
+
+// Último cambio en los pagos de la cita (para saber si a Koibox le falta algo): cobro o devolución
+// con tarjeta, o depósito guardado de ella.
+// Ojo: en un select de una sola tabla, drizzle escribe las columnas sin el nombre de su tabla, y
+// dentro de las subconsultas "id" sería el del pago. Por eso la cita va escrita entera, a mano.
+const apptId = sql.raw(`"${getTableName(appointment)}"."id"`);
+const paymentsChangedAt = sql<Date | null>`greatest(
+  (select max(greatest(${payment.notifiedAt}, ${payment.refundedAt})) from ${payment}
+    where ${payment.appointmentId} = ${apptId} and ${payment.status} in ('paid', 'refunded')),
+  (select max(${depositCredit.createdAt}) from ${depositCredit}
+    where ${depositCredit.sourceAppointmentId} = ${apptId})
+)`.mapWith(appointment.koiboxSyncedAt); // se lee como una fecha más de la cita
 
 async function saveError(appointmentId: number, message: string) {
   await db
@@ -177,6 +241,9 @@ export async function pushAppointmentToKoibox(
     return { ok: true, account, koiboxAppointmentId, reused };
   };
 
+  // Lo que ya se sabe de sus pagos (p. ej. pagada con un depósito guardado, o una copia al cambiar de hora)
+  const payments = await loadPaymentNotes(appointmentId, config);
+
   let api: KoiboxApi;
   let koiboxClientId: number;
   try {
@@ -228,6 +295,7 @@ export async function pushAppointmentToKoibox(
                   : null,
               }
             : null,
+        payments,
       }),
     );
   } catch (error) {
@@ -271,10 +339,13 @@ export async function applyKoiboxChange(
   if (!row?.account || row.koiboxId === null) return { ok: true, applied: false };
 
   try {
+    // Con lo que tenga que ver con el dinero, las notas cuentan también sus pagos
+    const withPayments = change.kind !== "deposit_expired" && change.kind !== "moved";
+    const payments = withPayments ? await loadPaymentNotes(appointmentId, config) : undefined;
     const api = apiFor(row.account);
     const current = await api.getAppointment(row.koiboxId);
     // La borraron en Koibox: allí ya no ocupa nada
-    const patch = current ? koiboxPatchFor(change, current) : null;
+    const patch = current ? koiboxPatchFor(change, current, payments) : null;
     if (patch) await api.updateAppointment(row.koiboxId, patch);
     await db
       .update(appointment)
@@ -396,6 +467,7 @@ export async function findPendingKoiboxWork(now: Date = new Date(), limit = 200)
       depositDueAt: appointment.depositDueAt,
       depositPaidAt: appointment.depositPaidAt,
       koiboxPreviousId: appointment.koiboxPreviousId,
+      paymentsChangedAt,
     })
     .from(appointment)
     .where(
@@ -474,6 +546,7 @@ export async function retryKoiboxSync(
       depositDueAt: appointment.depositDueAt,
       depositPaidAt: appointment.depositPaidAt,
       koiboxPreviousId: appointment.koiboxPreviousId,
+      paymentsChangedAt,
     })
     .from(appointment)
     .where(eq(appointment.id, appointmentId));

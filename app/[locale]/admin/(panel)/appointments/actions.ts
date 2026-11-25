@@ -125,6 +125,7 @@ export async function refundPaymentAction(paymentId: number): Promise<RefundActi
   const { user } = await requireStaff(locale, "payments.refund");
   if (!idSchema.safeParse(paymentId).success) return { ok: false, error: "invalid" };
 
+  let appointmentId: number;
   try {
     const result = await refundPayment(paymentId, await loadSalonConfig(), { refundedBy: user.id });
     if (!result.ok) {
@@ -140,10 +141,13 @@ export async function refundPaymentAction(paymentId: number): Promise<RefundActi
               : "refundRejected";
       return { ok: false, error, detail: result.detail };
     }
+    appointmentId = result.appointmentId;
   } catch (error) {
     console.error("[appointments] refund", error);
     return { ok: false, error: "server" };
   }
+  // En Koibox: la nota de la devolución y fuera la etiqueta de pagado
+  after(async () => syncKoiboxChange(appointmentId, { kind: "payments" }, await loadSalonConfig()));
   refresh(locale);
   return { ok: true };
 }
@@ -179,6 +183,8 @@ export async function keepDepositAtTillAction(appointmentId: number): Promise<Ke
     return { ok: false, error: "server" };
   }
   after(() => sendAppointmentEmail(appointmentId, "deposit_saved"));
+  // En Koibox: etiqueta «depósito guardado» y la nota con el importe y hasta cuándo vale
+  after(async () => syncKoiboxChange(appointmentId, { kind: "payments" }, await loadSalonConfig()));
   refresh(locale);
   return { ok: true };
 }
