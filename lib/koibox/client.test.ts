@@ -146,6 +146,38 @@ describe("cliente de Koibox", () => {
     await expect(api.createAppointment(booking)).resolves.toMatchObject({ hora_inicio: "10:30:00" });
   });
 
+  it("PATCH: Koibox pide la hora de fin; el cliente lee la cita y manda sus horas sin cambiarlas", async () => {
+    const { api, fake } = setup();
+    const created = await api.createAppointment(booking);
+    // Sin hora de fin, el Koibox de mentira (como el real) dice que no
+    const raw = await fake.fetch(`https://api.koibox.cloud/api/agenda/${created.id}/`, {
+      method: "PATCH",
+      headers: { "X-Koibox-Key": KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ estado: KOIBOX_STATUS.CANCELLED }),
+    });
+    expect(raw.status).toBe(400);
+    expect(await raw.json()).toEqual({
+      non_field_errors: ["La hora de fin es obligatoria en citas sin servicios combinados"],
+    });
+
+    // Con el cliente: lee la cita (GET) y manda el PATCH con su fecha y sus horas
+    const before = fake.calls.length;
+    const updated = await api.updateAppointment(created.id, { estado: KOIBOX_STATUS.CANCELLED });
+    expect(fake.calls.slice(before).map((c) => c.method)).toEqual(["GET", "PATCH"]);
+    expect(refId(updated.estado)).toBe(KOIBOX_STATUS.CANCELLED);
+    expect(updated).toMatchObject({ fecha: "2026-11-05", hora_inicio: "10:30:00", hora_fin: "11:30:00" });
+
+    // Si ya vienen las horas, no hace falta leerla
+    const again = fake.calls.length;
+    await api.updateAppointment(created.id, {
+      fecha: "2026-11-05",
+      hora_inicio: "10:30:00",
+      hora_fin: "11:30:00",
+      notas: "Reserva web #1",
+    });
+    expect(fake.calls.slice(again).map((c) => c.method)).toEqual(["PATCH"]);
+  });
+
   it("una cita que no existe es null", async () => {
     const { api } = setup();
     expect(await api.getAppointment(12345)).toBeNull();

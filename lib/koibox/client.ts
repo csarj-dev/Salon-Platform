@@ -212,7 +212,17 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
       }
     },
 
-    updateAppointment: (id, patch) => request<KoiboxAppointment>("PATCH", `/agenda/${id}/`, undefined, patch),
+    // Koibox no acepta un PATCH sin la hora de fin («La hora de fin es obligatoria en citas sin
+    // servicios combinados»), aunque solo cambie el estado o las notas. Si no viene, se lee la cita
+    // y se mandan su fecha y sus horas tal como están (no cambian).
+    async updateAppointment(id, patch) {
+      let body = patch;
+      if (patch.hora_fin === undefined) {
+        const current = await request<KoiboxAppointment>("GET", `/agenda/${id}/`);
+        body = { ...timesOf(current), ...patch };
+      }
+      return request<KoiboxAppointment>("PATCH", `/agenda/${id}/`, undefined, body);
+    },
 
     listAppointments: ({ from, to, userIds, statuses }) =>
       listAll<KoiboxAppointment>("/agenda/", {
@@ -272,4 +282,9 @@ export async function findOrCreateClient(
     is_suscrito_encuestas: false,
   });
   return { client, created: true };
+}
+
+// Fecha y horas de una cita tal como están en Koibox (para un PATCH que no las cambia)
+function timesOf(a: KoiboxAppointment): Pick<KoiboxAppointmentPatch, "fecha" | "hora_inicio" | "hora_fin"> {
+  return { fecha: a.fecha, hora_inicio: a.hora_inicio, ...(a.hora_fin ? { hora_fin: a.hora_fin } : {}) };
 }

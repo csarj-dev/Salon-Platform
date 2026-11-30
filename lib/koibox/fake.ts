@@ -383,9 +383,23 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       if (!appointment) return json(404, { detail: "No encontrado." });
       if (method === "GET") return json(200, toKoibox(center, appointment));
       if (method === "PATCH") {
-        const patch = (body ?? {}) as { estado?: number; notas?: string; tags?: unknown };
+        const patch = (body ?? {}) as {
+          fecha?: string;
+          hora_inicio?: string;
+          hora_fin?: string;
+          estado?: number;
+          notas?: string;
+          tags?: unknown;
+        };
+        // Como la API real: sin la hora de fin no acepta el cambio, aunque sea solo del estado
+        if (typeof patch.hora_fin !== "string") {
+          return json(400, { non_field_errors: ["La hora de fin es obligatoria en citas sin servicios combinados"] });
+        }
         const tags = patch.tags === undefined ? null : tagIdsIn(patch.tags);
         if (tags && !tags.ok) return json(400, { tags: [tags.error] });
+        const start = patch.hora_inicio ? withSeconds(patch.hora_inicio) : appointment.start;
+        const end = withSeconds(patch.hora_fin);
+        if (toMinutes(end) <= toMinutes(start)) return json(400, { hora_fin: ["Debe ser posterior al inicio."] });
         const nextStatus = patch.estado;
         if (nextStatus !== undefined && !STATUS_LABEL[nextStatus]) return json(400, { estado: ["Estado no válido."] });
         // Reactivar una cita anulada no puede pisar otra
@@ -398,6 +412,10 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
           return json(400, { non_field_errors: ["La profesional ya tiene una cita a esa hora."] });
         }
         if (nextStatus !== undefined) appointment.status = nextStatus;
+        // Solo se usa para mandar las mismas horas: no se comprueba si pisa otra cita
+        if (patch.fecha !== undefined) appointment.date = patch.fecha;
+        appointment.start = start;
+        appointment.end = end;
         if (patch.notas !== undefined) appointment.notes = patch.notas;
         if (tags) appointment.tags = tags.ids;
         return json(200, toKoibox(center, appointment));

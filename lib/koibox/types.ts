@@ -101,7 +101,11 @@ export type KoiboxAppointmentInput = {
 };
 
 // PATCH /api/agenda/{id}/ (Koibox confirmó por correo que existe aunque no salga en la web)
+// Koibox pide siempre la hora de fin (el cliente la completa leyendo la cita si no viene).
 export type KoiboxAppointmentPatch = {
+  fecha?: string;
+  hora_inicio?: string;
+  hora_fin?: string;
   estado?: number;
   notas?: string;
   tags?: number[]; // ids de las etiquetas
