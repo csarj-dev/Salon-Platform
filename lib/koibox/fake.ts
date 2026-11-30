@@ -53,7 +53,7 @@ type StoredAppointment = {
   clientId: number | null;
   serviceIds: number[];
   status: number;
-  notes: string;
+  observations: string; // `observaciones`: de cada cita
   tags: number[]; // ids de las etiquetas
 };
 
@@ -201,7 +201,9 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       fecha: a.date,
       hora_inicio: a.start,
       hora_fin: a.end,
-      notas: a.notes,
+      observaciones: a.observations,
+      // Como la API real: `notas` son las de la clienta (las mismas en todas sus citas)
+      notas: client?.notas ?? null,
       user: { value: a.userId, text: user?.name ?? "" },
       cliente: client ? { value: client.id, text: [client.nombre, client.apellido1].filter(Boolean).join(" ") } : null,
       estado: { id: a.status, value: a.status, nombre: STATUS_LABEL[a.status] ?? "" },
@@ -326,9 +328,12 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         clientId,
         serviceIds: Array.isArray(services) ? services.map(Number) : services != null ? [Number(services)] : [],
         status,
-        notes: typeof input.notas === "string" ? input.notas : "",
+        observations: typeof input.observaciones === "string" ? input.observaciones : "",
         tags: [],
       };
+      // Como la API real: `notas` al crear la cita se guardan en la clienta (y las ven todas sus citas)
+      const client = clientId !== null ? center.clients.find((c) => c.id === clientId) : undefined;
+      if (client && typeof input.notas === "string") client.notas = input.notas;
       const tags = tagIdsIn(input.tags);
       if (!tags.ok) return json(400, { tags: [tags.error] });
       appointment.tags = tags.ids;
@@ -388,7 +393,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
           hora_inicio?: string;
           hora_fin?: string;
           estado?: number;
-          notas?: string;
+          observaciones?: string;
           tags?: unknown;
         };
         // Como la API real: sin la hora de fin no acepta el cambio, aunque sea solo del estado
@@ -416,7 +421,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         if (patch.fecha !== undefined) appointment.date = patch.fecha;
         appointment.start = start;
         appointment.end = end;
-        if (patch.notas !== undefined) appointment.notes = patch.notas;
+        if (patch.observaciones !== undefined) appointment.observations = patch.observaciones;
         if (tags) appointment.tags = tags.ids;
         return json(200, toKoibox(center, appointment));
       }

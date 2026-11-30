@@ -213,7 +213,7 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
     },
 
     // Koibox no acepta un PATCH sin la hora de fin («La hora de fin es obligatoria en citas sin
-    // servicios combinados»), aunque solo cambie el estado o las notas. Si no viene, se lee la cita
+    // servicios combinados»), aunque solo cambie el estado o las observaciones. Si no viene, se lee la cita
     // y se mandan su fecha y sus horas tal como están (no cambian).
     async updateAppointment(id, patch) {
       let body = patch;

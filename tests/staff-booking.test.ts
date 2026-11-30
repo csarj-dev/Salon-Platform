@@ -206,7 +206,7 @@ describe("createStaffAppointment", () => {
       cliente: 900,
       servicios: [501],
       estado: KOIBOX_STATUS.PENDING,
-      notas: "",
+      observaciones: "",
       tags: [],
     });
     const r = await book({ startsAt: at("12:30"), durationMin: 30 });

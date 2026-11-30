@@ -56,7 +56,7 @@ const booking: KoiboxAppointmentInput = {
   cliente: 900,
   servicios: [501],
   estado: KOIBOX_STATUS.PENDING,
-  notas: "Reserva web #1",
+  observaciones: "Reserva web #1",
   tags: [605], // id de la etiqueta «Web · pago pendiente» en la cuenta
 };
 
@@ -114,7 +114,7 @@ describe("cliente de Koibox", () => {
     expect(refId(created.estado)).toBe(KOIBOX_STATUS.PENDING);
     expect(created.tags?.map(tagId)).toEqual([605]);
     const again = await api.getAppointment(created.id);
-    expect(again?.notas).toBe("Reserva web #1");
+    expect(again?.observaciones).toBe("Reserva web #1");
   });
 
   it("las etiquetas van por id: un objeto da el mismo 400 que la API real", async () => {
@@ -131,16 +131,16 @@ describe("cliente de Koibox", () => {
     ).rejects.toMatchObject({ code: "bad_request", status: 400 });
   });
 
-  it("anular libera el hueco; cambia estado, notas y etiqueta con PATCH", async () => {
+  it("anular libera el hueco; cambia estado, observaciones y etiqueta con PATCH", async () => {
     const { api } = setup();
     const created = await api.createAppointment(booking);
     const updated = await api.updateAppointment(created.id, {
       estado: KOIBOX_STATUS.CANCELLED,
-      notas: "Reserva web #1\nNo pagó a tiempo",
+      observaciones: "Reserva web #1\nNo pagó a tiempo",
       tags: withWebTag(created.tags, WEB_TAG.DEPOSIT_PAID, TAGS) ?? undefined,
     });
     expect(refId(updated.estado)).toBe(KOIBOX_STATUS.CANCELLED);
-    expect(updated.notas).toContain("No pagó");
+    expect(updated.observaciones).toContain("No pagó");
     expect(updated.tags?.map(tagId)).toEqual([606]);
     // Ya se puede reservar a esa hora
     await expect(api.createAppointment(booking)).resolves.toMatchObject({ hora_inicio: "10:30:00" });
@@ -173,9 +173,30 @@ describe("cliente de Koibox", () => {
       fecha: "2026-11-05",
       hora_inicio: "10:30:00",
       hora_fin: "11:30:00",
-      notas: "Reserva web #1",
+      observaciones: "Reserva web #1",
     });
     expect(fake.calls.slice(again).map((c) => c.method)).toEqual(["PATCH"]);
+  });
+
+  it("como la API real: `notas` son de la clienta (las comparten sus citas); `observaciones`, de cada cita", async () => {
+    const { api } = setup();
+    // Alguien (no nosotros) manda `notas` al crear: Koibox las guarda en la clienta
+    const withClientNotes = { ...booking, notas: "Alérgica al látex" } as unknown as typeof booking;
+    const first = await api.createAppointment({ ...withClientNotes, observaciones: "Reserva web #1" });
+    const second = await api.createAppointment({
+      ...booking,
+      hora_inicio: "12:00:00",
+      hora_fin: "13:00:00",
+      observaciones: "Reserva web #2",
+    });
+    const [a, b] = await Promise.all([api.getAppointment(first.id), api.getAppointment(second.id)]);
+    expect([a?.observaciones, b?.observaciones]).toEqual(["Reserva web #1", "Reserva web #2"]);
+    // La segunda no mandó notas: las de la clienta siguen ahí, y las ven las dos citas
+    expect([a?.notas, b?.notas]).toEqual(["Alérgica al látex", "Alérgica al látex"]);
+    // Cambiar las observaciones de una no toca la otra ni las notas
+    await api.updateAppointment(first.id, { observaciones: "Reserva web #1\nAnulada" });
+    expect((await api.getAppointment(second.id))?.observaciones).toBe("Reserva web #2");
+    expect((await api.getAppointment(first.id))?.notas).toBe("Alérgica al látex");
   });
 
   it("una cita que no existe es null", async () => {

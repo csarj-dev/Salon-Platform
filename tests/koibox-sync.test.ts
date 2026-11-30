@@ -175,7 +175,7 @@ describe("pushAppointmentToKoibox", () => {
       hora_inicio: "10:00:00",
       hora_fin: "11:00:00",
       estado: { value: KOIBOX_STATUS.PENDING },
-      notas: `Reserva web #${id}\nClienta: Laura Gómez\nCorreo: laura@example.com`,
+      observaciones: `Reserva web #${id}\nClienta: Laura Gómez\nCorreo: laura@example.com`,
       tags: [],
     });
     const newClient = fake.center("salon").clients.find((c) => c.movil === "600111222");
@@ -203,7 +203,7 @@ describe("pushAppointmentToKoibox", () => {
     expect(fake.center("salon").clients).toHaveLength(1);
   });
 
-  it("con depósito: etiqueta de pago pendiente y el plazo en las notas", async () => {
+  it("con depósito: etiqueta de pago pendiente y el plazo en las observaciones", async () => {
     const id = await book("10:00", undefined, { serviceId: ids.lifting });
     expect((await row(id)).status).toBe("pending_deposit");
     await pushAppointmentToKoibox(id, config, { apiFor, now: NOW });
@@ -211,7 +211,7 @@ describe("pushAppointmentToKoibox", () => {
     const [created] = inKoibox();
     expect(created.tags?.map(tagId)).toEqual([605]); // «Web · pago pendiente»
     // Plazo: 24 h desde la reserva (29/10 10:00 en Canarias)
-    expect(created.notas).toMatch(/\nDepósito 15,00 € pendiente de pago hasta el 30\/10 10:00$/);
+    expect(created.observaciones).toMatch(/\nDepósito 15,00 € pendiente de pago hasta el 30\/10 10:00$/);
   });
 
   it("cuenta sin los ids de las etiquetas: la cita va sin etiqueta y la nota cuenta el depósito", async () => {
@@ -219,7 +219,7 @@ describe("pushAppointmentToKoibox", () => {
     expect(await pushAppointmentToKoibox(id, configNoTags, { apiFor, now: NOW })).toMatchObject({ ok: true });
     const [created] = inKoibox();
     expect(created.tags).toEqual([]);
-    expect(created.notas).toMatch(/Depósito 15,00 € pendiente de pago/);
+    expect(created.observaciones).toMatch(/Depósito 15,00 € pendiente de pago/);
   });
 
   it("profesional sin enlazar: no llama a Koibox y guarda el motivo", async () => {
@@ -350,7 +350,7 @@ describe("applyKoiboxChange", () => {
 
     await applyKoiboxChange(id, { kind: "deposit_paid" }, config, { apiFor, now: NOW });
     expect(inKoibox()[0].tags?.map(tagId)).toEqual([606]); // «Web · depósito pagado»
-    expect(inKoibox()[0].notas).toMatch(/\nDepósito 15,00 € pagado online con tarjeta · pedido 1234Sync0001 · TPV .+ · pruebas$/);
+    expect(inKoibox()[0].observaciones).toMatch(/\nDepósito 15,00 € pagado online con tarjeta · pedido 1234Sync0001 · TPV .+ · pruebas$/);
 
     // Se devuelve: el cron ve que a Koibox le falta y lo lleva
     const later = new Date(NOW.getTime() + 3_600_000);
@@ -359,7 +359,7 @@ describe("applyKoiboxChange", () => {
     expect(pending.find((w) => w.id === id)?.work).toEqual({ kind: "change", change: { kind: "payments" } });
     await syncPendingKoibox(config, { apiFor, now: new Date(later.getTime() + 60_000) });
     expect(inKoibox()[0].tags ?? []).toEqual([]);
-    expect(inKoibox()[0].notas).toMatch(
+    expect(inKoibox()[0].observaciones).toMatch(
       /\nDepósito 15,00 € devuelto a la tarjeta el \d{2}\/\d{2}\/\d{4} · pedido 1234Sync0001 · hacer la venta rectificativa en Koibox/,
     );
     expect((await findPendingKoiboxWork(new Date(later.getTime() + 120_000))).find((w) => w.id === id)).toBeUndefined();
@@ -499,7 +499,7 @@ describe("syncPendingKoibox", () => {
     expect(s).toEqual({ expired: 1, checked: 1, fixed: 1, failed: [] });
     expect((await row(id)).status).toBe("expired");
     expect(inKoibox()[0]).toMatchObject({ estado: { value: KOIBOX_STATUS.CANCELLED } });
-    expect(inKoibox()[0].notas).toMatch(/Anulada: no se pagó el depósito a tiempo$/);
+    expect(inKoibox()[0].observaciones).toMatch(/Anulada: no se pagó el depósito a tiempo$/);
 
     expect(await syncPendingKoibox(config, { apiFor, now: later(26) })).toMatchObject({ checked: 0 });
   });

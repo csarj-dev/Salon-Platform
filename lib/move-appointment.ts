@@ -352,7 +352,7 @@ async function relocate(
       // Koibox no deja dos citas solapadas de la misma profesional: se libera antes la vieja
       try {
         const current = await oldApi.getAppointment(oldId);
-        oldNotes = current?.notas;
+        oldNotes = current?.observaciones;
         const patch = current
           ? koiboxPatchFor({ kind: "moved", startsAt: to.startsAt, zone: config.timezone, by: opts.by }, current)
           : null;
@@ -454,14 +454,14 @@ async function relocate(
   return { ok: true, koibox: koibox ? "pending" : "none" };
 }
 
-// Si la cita nueva no entró en Koibox, se vuelve a poner la vieja como estaba (Pendiente y sus notas).
+// Si la cita nueva no entró en Koibox, se vuelve a poner la vieja como estaba (Pendiente y sus observaciones).
 // Si ni eso se puede, la cita queda sin enlace y con el error: el reintento la apuntará otra vez
 // como esté en nuestra base (que no ha cambiado). Nunca se queda sin cita.
 async function restoreOld(appointmentId: number, api: KoiboxApi, oldId: number, notes: string | null | undefined) {
   try {
     await api.updateAppointment(oldId, {
       estado: KOIBOX_STATUS.PENDING,
-      ...(notes != null ? { notas: notes } : {}),
+      ...(notes != null ? { observaciones: notes } : {}),
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -500,7 +500,7 @@ async function findMovedCopy(
         a.id !== oldKoiboxId &&
         !freesSlot(refId(a.estado)) &&
         a.hora_inicio.slice(0, 5) === time &&
-        (a.notas ?? "").split("\n")[0].trim() === webRefLine(appointmentId),
+        (a.observaciones ?? "").split("\n")[0].trim() === webRefLine(appointmentId),
     );
     return copy ? { id: copy.id, account: member.account } : null;
   } catch {

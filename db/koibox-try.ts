@@ -90,6 +90,8 @@ async function main() {
           `  ${a.id}  ${a.hora_inicio.slice(0, 5)}–${a.hora_fin?.slice(0, 5) ?? "?"}  ${refText(a.user) ?? refId(a.user)}  ` +
             `estado ${refId(a.estado ?? null) ?? "?"}  ${a.titulo}${tags ? `  [${tags}]` : ""}`,
         );
+        // Las observaciones de la cita (lo que escribe la web), una línea por dato
+        for (const line of (a.observaciones ?? "").split("\n").filter((l) => l.trim())) console.log(`      │ ${line}`);
       }
     } catch (error) {
       if (error instanceof KoiboxError && error.code === "forbidden") {

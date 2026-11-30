@@ -187,7 +187,7 @@ describe("moveStaffAppointment", () => {
     expect((await activeIn("amanda")).map((a) => a.hora_inicio)).toEqual(["12:00:00"]);
     const old = await apis.salon.getAppointment(oldKoiboxId);
     expect(refId(old!.estado)).toBe(KOIBOX_STATUS.CANCELLED);
-    expect(old!.notas).toContain("Cambiada de hora desde el panel");
+    expect(old!.observaciones).toContain("Cambiada de hora desde el panel");
   });
 
   it("si la nueva profesional no hace un servicio, no se mueve", async () => {

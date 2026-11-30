@@ -172,7 +172,7 @@ async function slotTakenInKoibox(
 }
 
 // Apunta en Koibox una cita de nuestra base: busca o crea a la clienta por móvil y crea la cita
-// como Pendiente, con notas y etiqueta de pago si lleva depósito.
+// como Pendiente, con observaciones y etiqueta de pago si lleva depósito.
 // `lookFirst`: antes de crear, mira si ya está en Koibox (para los reintentos, por si la primera
 // vez sí llegó y lo que se perdió fue la respuesta).
 export async function pushAppointmentToKoibox(
@@ -376,7 +376,7 @@ export async function applyKoiboxChange(
   if (!row?.account || row.koiboxId === null) return { ok: true, applied: false };
 
   try {
-    // Con lo que tenga que ver con el dinero, las notas cuentan también sus pagos
+    // Con lo que tenga que ver con el dinero, las observaciones cuentan también sus pagos
     const withPayments = change.kind !== "deposit_expired" && change.kind !== "moved";
     const payments = withPayments ? await loadPaymentNotes(appointmentId, config) : undefined;
     const api = apiFor(row.account);

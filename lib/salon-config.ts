@@ -186,7 +186,7 @@ const koiboxAccountSchema = z.object({
   collector: collectorId.optional(),
   // Id en esta cuenta de las etiquetas que pone la web en sus citas. Se crean a mano una vez en
   // Koibox (Agenda → Ajustes → Etiquetas) con los nombres de WEB_TAG (lib/koibox/statuses.ts) y
-  // allí se ve su id. La que falte no se pone: las notas de la cita cuentan el pago igual.
+  // allí se ve su id. La que falte no se pone: las observaciones de la cita cuentan el pago igual.
   tags: z
     .object({
       paymentPending: koiboxTagId,

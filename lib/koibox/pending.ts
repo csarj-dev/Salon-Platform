@@ -33,7 +33,7 @@ export function koiboxWorkFor(r: KoiboxSyncRow, now: Date): KoiboxWork | null {
   const notSyncedSince = (t: Date | null) =>
     t !== null && (r.koiboxSyncedAt === null || r.koiboxSyncedAt.getTime() < t.getTime());
 
-  // Después de lo principal: si algo de sus pagos cambió desde la última vez, notas y etiqueta al día
+  // Después de lo principal: si algo de sus pagos cambió desde la última vez, observaciones y etiqueta al día
   const payments: KoiboxWork | null =
     linked && notSyncedSince(r.paymentsChangedAt ?? null) ? { kind: "change", change: { kind: "payments" } } : null;
 

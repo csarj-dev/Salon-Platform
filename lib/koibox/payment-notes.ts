@@ -1,4 +1,4 @@
-// Lo que Koibox debe contar de los pagos de una cita: unas líneas en las notas (para que
+// Lo que Koibox debe contar de los pagos de una cita: unas líneas en las observaciones (para que
 // recepción cuadre la caja) y la etiqueta de la web. Lógica pura: quien llama
 // (lib/koibox-sync.ts) lee los datos de nuestra base.
 import { DateTime } from "luxon";

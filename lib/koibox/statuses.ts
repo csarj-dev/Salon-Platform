@@ -41,7 +41,7 @@ export type WebTag = (typeof WEB_TAG)[keyof typeof WEB_TAG];
 
 // Id de cada etiqueta de la web en una cuenta de Koibox. Cada cuenta tiene los suyos: se crean a
 // mano una vez en Koibox (Agenda → Ajustes → Etiquetas) y se apuntan en el config.
-// Una etiqueta sin id no se pone (las notas de la cita cuentan el pago igual).
+// Una etiqueta sin id no se pone (las observaciones de la cita cuentan el pago igual).
 export type KoiboxTagIds = Partial<Record<WebTag, number>>;
 
 // Como van en el config del salón (koibox.accounts.<cuenta>.tags)
@@ -93,7 +93,7 @@ export function sameTags(current: KoiboxTagRef[] | undefined, next: number[]): b
   return ids.length === next.length && ids.every((id, i) => id === next[i]);
 }
 
-// Texto de las notas de la cita en Koibox. Una línea por dato, para que recepción
+// Texto de las observaciones de la cita en Koibox. Una línea por dato, para que recepción
 // lo lea sin abrir nuestra app. `ref` es nuestro id de cita (para buscarla si hace falta).
 export type AppointmentNoteInput = {
   ref: number;

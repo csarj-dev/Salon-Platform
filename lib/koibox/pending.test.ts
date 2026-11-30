@@ -40,7 +40,7 @@ describe("koiboxWorkFor", () => {
     expect(koiboxWorkFor(row({ depositPaidAt: h(-6) }), NOW)).toBeNull(); // ya se llevó
   });
 
-  it("algo de los pagos cambió después de la última sincronización: notas al día (también anulada o realizada)", () => {
+  it("algo de los pagos cambió después de la última sincronización: observaciones al día (también anulada o realizada)", () => {
     const payments = { kind: "change", change: { kind: "payments" } };
     const changed = { paymentsChangedAt: h(-1) };
     expect(koiboxWorkFor(row(changed), NOW)).toEqual(payments);
@@ -48,7 +48,7 @@ describe("koiboxWorkFor", () => {
     expect(koiboxWorkFor(row({ ...changed, status: "cancelled", cancelledAt: h(-6) }), NOW)).toEqual(payments);
     expect(koiboxWorkFor(row({ paymentsChangedAt: h(-6) }), NOW)).toBeNull(); // ya se llevó
     expect(koiboxWorkFor(row({ ...changed, koiboxAppointmentId: null }), NOW)).toBeNull(); // no está en Koibox
-    // Primero lo principal: la anulación pendiente ya lleva las notas de los pagos
+    // Primero lo principal: la anulación pendiente ya lleva las observaciones de los pagos
     expect(koiboxWorkFor(row({ ...changed, status: "cancelled", cancelledAt: h(-1) }), NOW)).toEqual({
       kind: "change",
       change: { kind: "cancelled_by_client" },

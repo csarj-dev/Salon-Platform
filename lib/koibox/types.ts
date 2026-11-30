@@ -49,6 +49,7 @@ export type KoiboxClient = {
   movil?: string | null;
   prefijo_tel?: string | null;
   email?: string | null;
+  notas?: string | null; // notas de la clienta (del salón): no las tocamos
 };
 
 export type KoiboxClientInput = {
@@ -77,6 +78,10 @@ export type KoiboxAppointment = {
   fecha: string; // "YYYY-MM-DD", hora local del centro
   hora_inicio: string; // "HH:mm:ss"
   hora_fin: string | null;
+  // Lo de la web va en `observaciones`, que es de cada cita (Koibox lo enseña en la ficha y al pasar
+  // el ratón). `notas` NO es de la cita: son las notas de la clienta, compartidas por todas sus
+  // citas (la pestaña «Notas del cliente»). No lo escribimos nunca, para no pisar lo del salón.
+  observaciones?: string | null;
   notas?: string | null;
   user: KoiboxRef;
   cliente?: KoiboxRef | null;
@@ -96,7 +101,7 @@ export type KoiboxAppointmentInput = {
   cliente: number;
   servicios: number[];
   estado: number;
-  notas?: string;
+  observaciones?: string;
   tags?: number[]; // ids de las etiquetas
 };
 
@@ -107,7 +112,7 @@ export type KoiboxAppointmentPatch = {
   hora_inicio?: string;
   hora_fin?: string;
   estado?: number;
-  notas?: string;
+  observaciones?: string;
   tags?: number[]; // ids de las etiquetas
 };
 
