@@ -11,12 +11,13 @@ import { expireOverdueDeposits } from "./deposit-db";
 import { findWebAppointment, koiboxPatchFor, type MovedBy, toKoiboxAppointment, type WebChange } from "./koibox/booking";
 import { koiboxCardState } from "./koibox/card-state";
 import { findOrCreateClient, type KoiboxApi } from "./koibox/client";
-import type { KoiboxAppointment } from "./koibox/types";
+import { refId, type KoiboxAppointment } from "./koibox/types";
 import { getKoiboxClient } from "./koibox/driver";
 import { KOIBOX_OWN_LIMIT, KoiboxError, RateLimiter } from "./koibox/limits";
 import { hasSeveralCollectors, resolveCollector, salonCollectors } from "./collectors";
 import { paymentNotes, type PaymentNotes } from "./koibox/payment-notes";
 import { koiboxWorkFor } from "./koibox/pending";
+import { freesSlot, tagIdsFrom } from "./koibox/statuses";
 import { resolveKoiboxTargets } from "./koibox/routing";
 import type { SalonConfig } from "./salon-config";
 
@@ -60,7 +61,8 @@ export function koiboxPanelApiFor(
 export type PushResult =
   | { ok: true; account: string; koiboxAppointmentId: number; reused: boolean }
   // "rejected": Koibox dijo que no (o faltan enlaces): seguro que allí no se creó nada.
-  //   `taken`: Koibox rechazó la cita en sí (lo normal: esa hora se acaba de ocupar allí).
+  //   `taken`: Koibox la rechazó y esa hora ya está ocupada allí (lo hemos mirado: Koibox no dice
+  //   el motivo de forma fiable). Si la rechazó por otra cosa, `taken` es false.
   // "unknown": se cortó al crear la cita: puede que sí se creara. No se repite a ciegas.
   | { ok: false; outcome: "rejected"; taken: boolean; message: string }
   | { ok: false; outcome: "unknown"; message: string };
@@ -142,6 +144,31 @@ async function saveError(appointmentId: number, message: string) {
     .update(appointment)
     .set({ koiboxError: message.slice(0, MAX_ERROR) })
     .where(eq(appointment.id, appointmentId));
+}
+
+// Koibox rechazó la cita. ¿Es porque esa hora ya está ocupada allí? Koibox no documenta el error
+// de solape (un 400 también puede ser un dato mal formado), así que se mira: otra cita activa de la
+// profesional que pise esa hora y que no sea esta misma reserva. Si no se puede mirar, se da por no
+// ocupada: mejor un «inténtalo otra vez» que mandar a la clienta a otra hora sin motivo.
+async function slotTakenInKoibox(
+  api: KoiboxApi,
+  b: { ref: number; koiboxUserId: number; startsAt: Date; endsAt: Date; zone: string },
+): Promise<boolean> {
+  try {
+    const day = DateTime.fromJSDate(b.startsAt, { zone: b.zone }).toFormat("yyyy-MM-dd");
+    const items = await api.listAppointments({ from: day, to: day, userIds: [b.koiboxUserId] });
+    const local = (fecha: string, hora: string) => DateTime.fromISO(`${fecha}T${hora}`, { zone: b.zone }).toMillis();
+    return items.some((a) => {
+      if (freesSlot(refId(a.estado ?? null)) || refId(a.user) !== b.koiboxUserId) return false;
+      if (findWebAppointment([a], b.ref)) return false; // es esta misma reserva
+      const start = local(a.fecha, a.hora_inicio);
+      const end = a.hora_fin ? local(a.fecha, a.hora_fin) : start;
+      return start < b.endsAt.getTime() && end > b.startsAt.getTime();
+    });
+  } catch (error) {
+    console.error("[koibox] no se pudo mirar si el hueco está ocupado", error);
+    return false;
+  }
 }
 
 // Apunta en Koibox una cita de nuestra base: busca o crea a la clienta por móvil y crea la cita
@@ -296,13 +323,23 @@ export async function pushAppointmentToKoibox(
               }
             : null,
         payments,
+        tagIds: tagIdsFrom(config.koibox.accounts[account]?.tags),
       }),
     );
   } catch (error) {
     const message = errorText(error);
     await recordError(message);
     if (mayHaveArrived(error)) return { ok: false, outcome: "unknown", message };
-    const taken = error instanceof KoiboxError && error.code === "bad_request";
+    const taken =
+      error instanceof KoiboxError &&
+      error.code === "bad_request" &&
+      (await slotTakenInKoibox(api, {
+        ref: row.id,
+        koiboxUserId,
+        startsAt: startsAt ?? row.startsAt,
+        endsAt: endsAt ?? row.endsAt,
+        zone: config.timezone,
+      }));
     return { ok: false, outcome: "rejected", taken, message };
   }
 
@@ -345,7 +382,8 @@ export async function applyKoiboxChange(
     const api = apiFor(row.account);
     const current = await api.getAppointment(row.koiboxId);
     // La borraron en Koibox: allí ya no ocupa nada
-    const patch = current ? koiboxPatchFor(change, current, payments) : null;
+    const tagIds = tagIdsFrom(config.koibox.accounts[row.account]?.tags);
+    const patch = current ? koiboxPatchFor(change, current, payments, tagIds) : null;
     if (patch) await api.updateAppointment(row.koiboxId, patch);
     await db
       .update(appointment)

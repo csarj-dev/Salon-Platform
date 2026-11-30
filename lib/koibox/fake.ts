@@ -7,7 +7,7 @@
 // Por dentro guarda los datos con nombres nuestros; hacia fuera responde con los de Koibox.
 import { WEEKDAY_FIELDS, blockOccursOn, shiftsOn } from "./schedule";
 import { KOIBOX_STATUS, freesSlot } from "./statuses";
-import type { KoiboxAppointment, KoiboxBlock, KoiboxClient, KoiboxSchedule, KoiboxTag } from "./types";
+import type { KoiboxAppointment, KoiboxBlock, KoiboxClient, KoiboxSchedule } from "./types";
 
 // Profesional con su horario de siempre: de `from` a `to` los días `days` (1 = lunes).
 // Por defecto, de 09:00 a 20:00 de lunes a sábado.
@@ -35,6 +35,7 @@ export type FakeBlock = { userId: number; date: string; start: string; end: stri
 export type FakeSeed = {
   name?: string;
   centerId?: number;
+  tags?: { id: number; name: string }[]; // etiquetas creadas en el centro (solo para el nombre al leer)
   users: FakeUser[];
   services: FakeService[];
   clients?: KoiboxClient[];
@@ -53,7 +54,7 @@ type StoredAppointment = {
   serviceIds: number[];
   status: number;
   notes: string;
-  tags: KoiboxTag[];
+  tags: number[]; // ids de las etiquetas
 };
 
 // Venta de Koibox: aquí solo las crea el test (la API real no deja crearlas)
@@ -205,7 +206,8 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       cliente: client ? { value: client.id, text: [client.nombre, client.apellido1].filter(Boolean).join(" ") } : null,
       estado: { id: a.status, value: a.status, nombre: STATUS_LABEL[a.status] ?? "" },
       servicios: a.serviceIds.map((id) => ({ id, nombre: center.seed.services.find((s) => s.id === id)?.name ?? "" })),
-      tags: a.tags.map((t, i) => ({ id: i + 1, name: t.name })),
+      // Al leer, cada etiqueta como objeto con su id (la API real puede darlas así o como número)
+      tags: a.tags.map((id) => ({ id, name: center.seed.tags?.find((t) => t.id === id)?.name ?? `Etiqueta ${id}` })),
       venta: null,
       origen: "api",
     };
@@ -325,8 +327,11 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         serviceIds: Array.isArray(services) ? services.map(Number) : services != null ? [Number(services)] : [],
         status,
         notes: typeof input.notas === "string" ? input.notas : "",
-        tags: Array.isArray(input.tags) ? (input.tags as KoiboxTag[]).map((t) => ({ name: t.name })) : [],
+        tags: [],
       };
+      const tags = tagIdsIn(input.tags);
+      if (!tags.ok) return json(400, { tags: [tags.error] });
+      appointment.tags = tags.ids;
       if (toMinutes(appointment.end) <= toMinutes(appointment.start)) {
         return json(400, { hora_fin: ["Debe ser posterior al inicio."] });
       }
@@ -378,7 +383,9 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       if (!appointment) return json(404, { detail: "No encontrado." });
       if (method === "GET") return json(200, toKoibox(center, appointment));
       if (method === "PATCH") {
-        const patch = (body ?? {}) as { estado?: number; notas?: string; tags?: KoiboxTag[] };
+        const patch = (body ?? {}) as { estado?: number; notas?: string; tags?: unknown };
+        const tags = patch.tags === undefined ? null : tagIdsIn(patch.tags);
+        if (tags && !tags.ok) return json(400, { tags: [tags.error] });
         const nextStatus = patch.estado;
         if (nextStatus !== undefined && !STATUS_LABEL[nextStatus]) return json(400, { estado: ["Estado no válido."] });
         // Reactivar una cita anulada no puede pisar otra
@@ -392,7 +399,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         }
         if (nextStatus !== undefined) appointment.status = nextStatus;
         if (patch.notas !== undefined) appointment.notes = patch.notas;
-        if (patch.tags !== undefined) appointment.tags = patch.tags.map((t) => ({ name: t.name }));
+        if (tags) appointment.tags = tags.ids;
         return json(200, toKoibox(center, appointment));
       }
     }
@@ -450,6 +457,19 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
 }
 
 export type FakeKoibox = ReturnType<typeof createFakeKoibox>;
+
+// Etiquetas que llegan al crear o cambiar una cita: como la API real, solo ids (números).
+// Un objeto da el mismo error que da Koibox.
+function tagIdsIn(value: unknown): { ok: true; ids: number[] } | { ok: false; error: string } {
+  if (value == null) return { ok: true, ids: [] };
+  if (!Array.isArray(value)) return { ok: false, error: "Se esperaba una lista de elementos." };
+  if (value.some((v) => typeof v === "object" && v !== null)) {
+    return { ok: false, error: "Tipo incorrecto. Se esperaba valor de clave primaria y se recibió dict." };
+  }
+  const ids = value.map(Number);
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0)) return { ok: false, error: "Clave primaria inválida." };
+  return { ok: true, ids };
+}
 
 // "10:00" -> "10:00:00"
 function withSeconds(t: string): string {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { findWebAppointment, koiboxPatchFor, toKoiboxAppointment, type WebBooking } from "./booking";
-import { KOIBOX_STATUS, WEB_TAG } from "./statuses";
+import { KOIBOX_STATUS, WEB_TAG, tagIdsFrom } from "./statuses";
 import type { KoiboxAppointment } from "./types";
 
 const ZONE = "Atlantic/Canary";
+// Ids de las etiquetas de la web en la cuenta (como en el config)
+const TAGS = tagIdsFrom({ paymentPending: 605, depositPaid: 606, paidInFull: 607, depositSaved: 608 });
 
 const booking: WebBooking = {
   ref: 42,
@@ -29,7 +31,8 @@ const inKoibox = (patch: Partial<KoiboxAppointment> = {}): KoiboxAppointment => 
   user: 101,
   estado: KOIBOX_STATUS.PENDING,
   notas: "Reserva web #42\nClienta: Laura Gómez",
-  tags: [{ id: 1, name: "VIP" }, { id: 2, name: WEB_TAG.PAYMENT_PENDING }],
+  // 700: etiqueta que puso el salón a mano; 605: la de la web
+  tags: [{ id: 700, name: "VIP" }, { id: 605, name: WEB_TAG.PAYMENT_PENDING }],
   ...patch,
 });
 
@@ -64,13 +67,14 @@ describe("toKoiboxAppointment", () => {
     expect(r).toMatchObject({ titulo: "Laminado de cejas + Diseño de cejas", servicios: [111, 112] });
   });
 
-  it("con depósito: etiqueta de pago pendiente y una línea con importe y plazo", () => {
+  it("con depósito: etiqueta de pago pendiente (por su id) y una línea con importe y plazo", () => {
     const r = toKoiboxAppointment({
       ...booking,
       clientEmail: null,
       deposit: { cents: 1500, currency: "EUR", dueAt: new Date("2026-11-04T18:00:00Z") },
+      tagIds: TAGS,
     });
-    expect(r.tags).toEqual([{ name: WEB_TAG.PAYMENT_PENDING }]);
+    expect(r.tags).toEqual([605]);
     expect(r.notas?.split("\n")).toEqual([
       "Reserva web #42",
       "Clienta: Laura Gómez",
@@ -80,14 +84,26 @@ describe("toKoiboxAppointment", () => {
   });
 });
 
+describe("toKoiboxAppointment · etiquetas", () => {
+  it("si la cuenta no tiene los ids de las etiquetas, va sin etiqueta (las notas cuentan el depósito)", () => {
+    const r = toKoiboxAppointment({
+      ...booking,
+      deposit: { cents: 1500, currency: "EUR", dueAt: new Date("2026-11-04T18:00:00Z") },
+    });
+    expect(r.tags).toEqual([]);
+    expect(r.notas).toMatch(/Depósito 15,00 € pendiente de pago/);
+  });
+});
+
 describe("toKoiboxAppointment · pagos", () => {
   it("pagada con un depósito guardado: etiqueta de pagado y la línea en las notas", () => {
     const r = toKoiboxAppointment({
       ...booking,
       clientEmail: null,
       payments: { lines: ["Depósito 15,00 € pagado con un depósito guardado (de la reserva web #81)"], tag: WEB_TAG.DEPOSIT_PAID },
+      tagIds: TAGS,
     });
-    expect(r.tags).toEqual([{ name: WEB_TAG.DEPOSIT_PAID }]);
+    expect(r.tags).toEqual([606]);
     expect(r.notas?.split("\n").at(-1)).toBe("Depósito 15,00 € pagado con un depósito guardado (de la reserva web #81)");
   });
 });
@@ -104,9 +120,11 @@ describe("toKoiboxAppointment · cobrador", () => {
 
 describe("koiboxPatchFor", () => {
   it("depósito pagado: cambia la etiqueta de la web y conserva las del salón", () => {
-    expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox())).toEqual({
-      tags: [{ name: "VIP" }, { name: WEB_TAG.DEPOSIT_PAID }],
-    });
+    expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox(), undefined, TAGS)).toEqual({ tags: [700, 606] });
+  });
+
+  it("sin los ids de las etiquetas en la cuenta, no las toca", () => {
+    expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox())).toBeNull();
   });
 
   it("depósito vencido: anulada, con el motivo en las notas", () => {
@@ -137,20 +155,20 @@ describe("koiboxPatchFor", () => {
 
   it("pagos: añade a las notas lo que falta y pone la etiqueta; repetir no hace nada", () => {
     const payments = { lines: ["Depósito 15,00 € pagado online con tarjeta · pedido 1234ABCD5678 · TPV Salón"], tag: WEB_TAG.DEPOSIT_PAID };
-    const patch = koiboxPatchFor({ kind: "payments" }, inKoibox(), payments);
+    const patch = koiboxPatchFor({ kind: "payments" }, inKoibox(), payments, TAGS);
     expect(patch).toEqual({
-      tags: [{ name: "VIP" }, { name: WEB_TAG.DEPOSIT_PAID }],
+      tags: [700, 606],
       notas: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € pagado online con tarjeta · pedido 1234ABCD5678 · TPV Salón",
     });
-    expect(koiboxPatchFor({ kind: "payments" }, inKoibox({ tags: patch?.tags, notas: patch?.notas }), payments)).toBeNull();
+    expect(koiboxPatchFor({ kind: "payments" }, inKoibox({ tags: patch?.tags, notas: patch?.notas }), payments, TAGS)).toBeNull();
     // «Depósito pagado» con los datos de la tarjeta: etiqueta y nota a la vez
-    expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox(), payments)).toEqual(patch);
+    expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox(), payments, TAGS)).toEqual(patch);
   });
 
   it("devuelto: quita la etiqueta de la web; si ya está anulada, solo apunta la nota", () => {
     const refunded = { lines: ["Depósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678"], tag: "remove" as const };
-    expect(koiboxPatchFor({ kind: "payments" }, inKoibox(), refunded)).toEqual({
-      tags: [{ name: "VIP" }],
+    expect(koiboxPatchFor({ kind: "payments" }, inKoibox(), refunded, TAGS)).toEqual({
+      tags: [700],
       notas: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678",
     });
     const cancelled = inKoibox({ estado: KOIBOX_STATUS.CANCELLED });

@@ -1,4 +1,4 @@
-import type { KoiboxTag } from "./types";
+import type { KoiboxTagRef } from "./types";
 
 // Estados de una cita en Koibox (respuesta de soporte de Koibox, octubre 2026).
 // Los números son los de Koibox; los nombres, nuestros.
@@ -29,7 +29,7 @@ export function freesSlot(status: number | null): boolean {
 
 // Etiquetas que pone la web en la cita de Koibox, para que recepción vea de un vistazo
 // cómo está el pago. Una cita lleva como mucho una de estas a la vez.
-// El texto es lo que ve recepción en Koibox, por eso va en español.
+// Es el nombre con el que se crean en Koibox (lo que ve recepción), por eso va en español.
 export const WEB_TAG = {
   PAYMENT_PENDING: "Web · pago pendiente",
   DEPOSIT_PAID: "Web · depósito pagado",
@@ -39,23 +39,58 @@ export const WEB_TAG = {
 
 export type WebTag = (typeof WEB_TAG)[keyof typeof WEB_TAG];
 
-const WEB_TAG_NAMES = new Set<string>(Object.values(WEB_TAG));
+// Id de cada etiqueta de la web en una cuenta de Koibox. Cada cuenta tiene los suyos: se crean a
+// mano una vez en Koibox (Agenda → Ajustes → Etiquetas) y se apuntan en el config.
+// Una etiqueta sin id no se pone (las notas de la cita cuentan el pago igual).
+export type KoiboxTagIds = Partial<Record<WebTag, number>>;
 
-// Cambia la etiqueta de la web y conserva las que haya puesto el salón a mano
-export function withWebTag(current: KoiboxTag[] | undefined, next: WebTag): KoiboxTag[] {
-  const own = (current ?? []).filter((t) => !WEB_TAG_NAMES.has(t.name));
-  return [...own.map((t) => ({ name: t.name })), { name: next }];
+// Como van en el config del salón (koibox.accounts.<cuenta>.tags)
+export type KoiboxTagConfig = {
+  paymentPending?: number;
+  depositPaid?: number;
+  paidInFull?: number;
+  depositSaved?: number;
+};
+
+export function tagIdsFrom(config: KoiboxTagConfig | undefined): KoiboxTagIds {
+  const ids: KoiboxTagIds = {};
+  if (config?.paymentPending) ids[WEB_TAG.PAYMENT_PENDING] = config.paymentPending;
+  if (config?.depositPaid) ids[WEB_TAG.DEPOSIT_PAID] = config.depositPaid;
+  if (config?.paidInFull) ids[WEB_TAG.PAID_IN_FULL] = config.paidInFull;
+  if (config?.depositSaved) ids[WEB_TAG.DEPOSIT_SAVED] = config.depositSaved;
+  return ids;
+}
+
+// Id de una etiqueta tal como la devuelve Koibox (un número o un objeto con id)
+export function tagId(tag: KoiboxTagRef): number | null {
+  if (typeof tag === "number") return Number.isInteger(tag) ? tag : null;
+  return typeof tag?.id === "number" ? tag.id : null;
+}
+
+const tagIdList = (tags: KoiboxTagRef[] | undefined): number[] =>
+  (tags ?? []).map(tagId).filter((id): id is number => id !== null);
+
+const webTagIds = (ids: KoiboxTagIds) => new Set(Object.values(ids).filter((id): id is number => id !== undefined));
+
+// Cambia la etiqueta de la web y conserva las que haya puesto el salón a mano.
+// null: esa etiqueta no tiene id en esta cuenta, así que no se tocan las etiquetas.
+export function withWebTag(current: KoiboxTagRef[] | undefined, next: WebTag, ids: KoiboxTagIds): number[] | null {
+  const nextId = ids[next];
+  if (nextId === undefined) return null;
+  const ours = webTagIds(ids);
+  return [...tagIdList(current).filter((id) => !ours.has(id)), nextId];
 }
 
 // Quita la etiqueta de la web (p. ej. si se devolvió el depósito) y conserva las del salón
-export function withoutWebTag(current: KoiboxTag[] | undefined): KoiboxTag[] {
-  return (current ?? []).filter((t) => !WEB_TAG_NAMES.has(t.name)).map((t) => ({ name: t.name }));
+export function withoutWebTag(current: KoiboxTagRef[] | undefined, ids: KoiboxTagIds): number[] {
+  const ours = webTagIds(ids);
+  return tagIdList(current).filter((id) => !ours.has(id));
 }
 
 // ¿Las mismas etiquetas, en el mismo orden? (para no mandar a Koibox un cambio que no cambia nada)
-export function sameTags(a: KoiboxTag[] | undefined, b: KoiboxTag[]): boolean {
-  const names = (a ?? []).map((t) => t.name);
-  return names.length === b.length && names.every((n, i) => n === b[i].name);
+export function sameTags(current: KoiboxTagRef[] | undefined, next: number[]): boolean {
+  const ids = tagIdList(current);
+  return ids.length === next.length && ids.every((id, i) => id === next[i]);
 }
 
 // Texto de las notas de la cita en Koibox. Una línea por dato, para que recepción

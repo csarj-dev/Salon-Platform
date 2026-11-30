@@ -65,7 +65,10 @@ export type KoiboxClientInput = {
   is_suscrito_encuestas?: boolean;
 };
 
-export type KoiboxTag = { id?: number; name: string };
+// Etiqueta de una cita. Para escribirla, Koibox quiere su id (un número): su documentación dice
+// que acepta objetos, pero la API real los rechaza («Se esperaba valor de clave primaria y se
+// recibió dict»). Al leer puede venir como número o como objeto: se aceptan las dos formas.
+export type KoiboxTagRef = number | { id?: number | null; name?: string | null };
 
 // GET/POST /api/agenda/
 export type KoiboxAppointment = {
@@ -79,7 +82,7 @@ export type KoiboxAppointment = {
   cliente?: KoiboxRef | null;
   estado?: KoiboxRef | null;
   servicios?: unknown;
-  tags?: KoiboxTag[];
+  tags?: KoiboxTagRef[];
   venta?: number | null;
   origen?: string;
 };
@@ -94,14 +97,14 @@ export type KoiboxAppointmentInput = {
   servicios: number[];
   estado: number;
   notas?: string;
-  tags?: KoiboxTag[];
+  tags?: number[]; // ids de las etiquetas
 };
 
 // PATCH /api/agenda/{id}/ (Koibox confirmó por correo que existe aunque no salga en la web)
 export type KoiboxAppointmentPatch = {
   estado?: number;
   notas?: string;
-  tags?: KoiboxTag[];
+  tags?: number[]; // ids de las etiquetas
 };
 
 // GET /api/horarios/: turno semanal de una profesional (o del centro, con user null).

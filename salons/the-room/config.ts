@@ -54,7 +54,14 @@ const config = {
   // Las claves van en Vercel (Settings → Environment Variables), nunca en este archivo.
   koibox: {
     accounts: {
-      salon: { label: "Cuenta del salón (TR Studio)", keyEnv: "KOIBOX_KEY_SALON", locations: ["the-room-studio"], collector: "salon" },
+      salon: {
+        label: "Cuenta del salón (TR Studio)",
+        keyEnv: "KOIBOX_KEY_SALON",
+        locations: ["the-room-studio"],
+        collector: "salon",
+        // Ids de la cuenta de prueba «The Room (pruebas)»: cambiarlos por los de la cuenta real al lanzar
+        tags: { paymentPending: 605, depositPaid: 606, paidInFull: 607, depositSaved: 608 },
+      },
       amanda: { label: "Cuenta de Amanda", keyEnv: "KOIBOX_KEY_AMANDA", locations: ["the-room-studio"], collector: "amanda" },
       luz: { label: "Cuenta de Luz (TR Micros)", keyEnv: "KOIBOX_KEY_LUZ", locations: ["the-room-micropigmentacion"], collector: "luz" },
     },

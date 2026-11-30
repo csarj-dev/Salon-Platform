@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildUrl, createKoiboxClient, findOrCreateClient } from "./client";
-import { KOIBOX_STATUS, WEB_TAG, withWebTag } from "./statuses";
+import { KOIBOX_STATUS, WEB_TAG, tagId, tagIdsFrom, withWebTag } from "./statuses";
 import { createFakeKoibox, type FakeSeed } from "./fake";
 import { KoiboxError, RateLimiter, type Clock } from "./limits";
 import { refId, type KoiboxAppointmentInput } from "./types";
@@ -57,8 +57,10 @@ const booking: KoiboxAppointmentInput = {
   servicios: [501],
   estado: KOIBOX_STATUS.PENDING,
   notas: "Reserva web #1",
-  tags: [{ name: WEB_TAG.PAYMENT_PENDING }],
+  tags: [605], // id de la etiqueta «Web · pago pendiente» en la cuenta
 };
+
+const TAGS = tagIdsFrom({ paymentPending: 605, depositPaid: 606 });
 
 describe("buildUrl", () => {
   it("une las listas con comas y omite lo que no viene", () => {
@@ -110,9 +112,15 @@ describe("cliente de Koibox", () => {
     const { api } = setup();
     const created = await api.createAppointment(booking);
     expect(refId(created.estado)).toBe(KOIBOX_STATUS.PENDING);
-    expect(created.tags?.map((t) => t.name)).toEqual([WEB_TAG.PAYMENT_PENDING]);
+    expect(created.tags?.map(tagId)).toEqual([605]);
     const again = await api.getAppointment(created.id);
     expect(again?.notas).toBe("Reserva web #1");
+  });
+
+  it("las etiquetas van por id: un objeto da el mismo 400 que la API real", async () => {
+    const { api } = setup();
+    const withObject = { ...booking, tags: [{ id: 605, name: WEB_TAG.PAYMENT_PENDING }] } as unknown as typeof booking;
+    await expect(api.createAppointment(withObject)).rejects.toMatchObject({ code: "bad_request", status: 400 });
   });
 
   it("no deja crear una cita que pisa otra", async () => {
@@ -129,11 +137,11 @@ describe("cliente de Koibox", () => {
     const updated = await api.updateAppointment(created.id, {
       estado: KOIBOX_STATUS.CANCELLED,
       notas: "Reserva web #1\nNo pagó a tiempo",
-      tags: withWebTag(created.tags, WEB_TAG.DEPOSIT_PAID),
+      tags: withWebTag(created.tags, WEB_TAG.DEPOSIT_PAID, TAGS) ?? undefined,
     });
     expect(refId(updated.estado)).toBe(KOIBOX_STATUS.CANCELLED);
     expect(updated.notas).toContain("No pagó");
-    expect(updated.tags?.map((t) => t.name)).toEqual([WEB_TAG.DEPOSIT_PAID]);
+    expect(updated.tags?.map(tagId)).toEqual([606]);
     // Ya se puede reservar a esa hora
     await expect(api.createAppointment(booking)).resolves.toMatchObject({ hora_inicio: "10:30:00" });
   });

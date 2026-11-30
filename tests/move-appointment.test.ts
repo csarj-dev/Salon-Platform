@@ -170,7 +170,8 @@ describe("moveAppointment con Koibox", () => {
         throw new KoiboxError("bad_request", "La profesional ya tiene una cita a esa hora.");
       },
     });
-    expect(await move(id, "10:30", { apiFor: rejecting })).toEqual({ ok: false, reason: "slot_taken" });
+    // Koibox dijo que no, pero en Koibox no hay nada a esa hora: no es «ocupado», es un fallo
+    expect(await move(id, "10:30", { apiFor: rejecting })).toEqual({ ok: false, reason: "koibox_unavailable" });
 
     const r = await row(id);
     expect([r.startsAt, r.koiboxAppointmentId, r.koiboxError]).toEqual([at("10:00"), koiboxId, null]);
@@ -198,7 +199,7 @@ describe("moveAppointment con Koibox", () => {
         throw new KoiboxError("bad_request", "La profesional ya tiene una cita a esa hora.");
       },
     });
-    expect(await move(id, "16:00", { apiFor: rejecting })).toEqual({ ok: false, reason: "slot_taken" });
+    expect(await move(id, "16:00", { apiFor: rejecting })).toEqual({ ok: false, reason: "koibox_unavailable" });
     const r = await row(id);
     expect([r.startsAt, r.koiboxAppointmentId, r.koiboxError]).toEqual([at("10:00"), koiboxId, null]);
     expect(inKoibox(koiboxId)).toMatchObject({ estado: { value: KOIBOX_STATUS.PENDING } });
