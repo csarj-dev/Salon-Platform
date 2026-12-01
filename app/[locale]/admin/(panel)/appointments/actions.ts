@@ -12,6 +12,8 @@ import { resendKind } from "@/lib/email/resend-kind";
 import { cancelAppointment, toChangeOptions } from "@/lib/appointment-changes";
 import { keepDepositAtTill, toSavedDepositOptions } from "@/lib/deposit-credits";
 import { checkKoiboxAppointment } from "@/lib/koibox-changes";
+import { adoptKoiboxAppointment } from "@/lib/koibox-adopt";
+import { KoiboxError } from "@/lib/koibox/limits";
 import { markDepositPaid } from "@/lib/deposit-db";
 import { refundPayment } from "@/lib/payments-db";
 import {
@@ -276,6 +278,74 @@ export async function checkKoiboxAction(appointmentId: number): Promise<KoiboxCh
     return result;
   } catch (error) {
     console.error("[appointments] comprobar en Koibox", error);
+    return { ok: false, error: "server" };
+  }
+}
+
+export type AdoptKoiboxActionResult =
+  | { ok: true; appointmentId: number }
+  | {
+      ok: false;
+      error:
+        | "invalid" | "disabled" | "notFound" | "gone" | "staffUnlinked" | "locationUnknown"
+        | "phoneNeeded" | "noName" | "slotTaken" | "server";
+    }
+  | { ok: false; error: "serviceUnlinked" | "serviceMismatch"; names: string }
+  | { ok: false; error: "koibox"; message: string };
+
+const adoptSchema = z.object({
+  account: z.string().regex(/^[a-z][a-z0-9_-]{0,31}$/),
+  koiboxAppointmentId: z.number().int().positive(),
+  phone: z.string().trim().max(30).optional(),
+});
+
+// «Gestionar desde la app»: trae a nuestra base una cita creada en Koibox, enlazada a ella
+// (lib/koibox-adopt.ts). Sin correo a la clienta.
+export async function adoptKoiboxAction(input: {
+  account: string;
+  koiboxAppointmentId: number;
+  phone?: string;
+}): Promise<AdoptKoiboxActionResult> {
+  const locale = await getLocale();
+  await requireStaff(locale, "appointments.manage");
+  const parsed = adoptSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+
+  const config = await loadSalonConfig();
+  if (!writesToKoibox(config) || !config.koibox.accounts[parsed.data.account]) return { ok: false, error: "disabled" };
+
+  try {
+    const result = await adoptKoiboxAppointment(
+      { ...parsed.data, phone: parsed.data.phone || undefined },
+      config,
+      { apiFor: koiboxPanelApiFor(config) },
+    );
+    if (!result.ok) {
+      if (result.reason === "service_unlinked" || result.reason === "service_mismatch") {
+        return {
+          ok: false,
+          error: result.reason === "service_unlinked" ? "serviceUnlinked" : "serviceMismatch",
+          names: (result.serviceNames ?? []).join(", "),
+        };
+      }
+      const error = (
+        {
+          not_found: "notFound",
+          gone: "gone",
+          staff_unlinked: "staffUnlinked",
+          location_unknown: "locationUnknown",
+          phone_needed: "phoneNeeded",
+          no_name: "noName",
+          slot_taken: "slotTaken",
+        } as const
+      )[result.reason];
+      return { ok: false, error };
+    }
+    refresh(locale);
+    return { ok: true, appointmentId: result.appointmentId };
+  } catch (error) {
+    if (error instanceof KoiboxError) return { ok: false, error: "koibox", message: error.message };
+    console.error("[appointments] traer de Koibox", error);
     return { ok: false, error: "server" };
   }
 }

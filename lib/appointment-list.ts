@@ -11,7 +11,7 @@ export type AppointmentListRow = {
   startsAt: Date;
   endsAt: Date;
   status: AppointmentStatus;
-  source: "web" | "phone" | "whatsapp";
+  source: "web" | "phone" | "whatsapp" | "koibox";
   clientId: number;
   staffId: number;
   locationId: number;

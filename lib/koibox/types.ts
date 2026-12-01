@@ -7,6 +7,11 @@
 // Muchos campos llegan como objeto ({ value, text }) o como número, según el endpoint
 export type KoiboxRef = number | { value?: number; id?: number; text?: string; nombre?: string };
 
+// La clienta dentro de una cita (GET /api/agenda/): además de { value, text }, sus datos de contacto
+export type KoiboxClientRef =
+  | number
+  | { value?: number; id?: number; text?: string; nombre?: string; movil?: string | null; prefijo_tel?: string | null; email?: string | null };
+
 // Página de resultados: Koibox devuelve como mucho 50 por página
 export type KoiboxPage<T> = {
   count: number;
@@ -84,7 +89,7 @@ export type KoiboxAppointment = {
   observaciones?: string | null;
   notas?: string | null;
   user: KoiboxRef;
-  cliente?: KoiboxRef | null;
+  cliente?: KoiboxClientRef | null;
   estado?: KoiboxRef | null;
   servicios?: unknown;
   tags?: KoiboxTagRef[];

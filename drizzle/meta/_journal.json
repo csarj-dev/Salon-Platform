@@ -239,6 +239,13 @@
       "when": 1796122824911,
       "tag": "0033_appointment_moved_in_koibox",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796124848353,
+      "tag": "0034_appointment_source_koibox",
+      "breakpoints": true
     }
   ]
 }

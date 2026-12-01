@@ -30,7 +30,12 @@ export type AgendaColumn = {
   koiboxAccount: string | null;
   /** Modo Koibox: lo que tiene ocupado en Koibox ese día (citas, también las creadas allí) */
   koiboxBusy: Interval[];
+  /** Modo Koibox: sus citas de Koibox ese día, con su id (las nuestras también: la página quita las enlazadas) */
+  koiboxAppointments: KoiboxAgendaItem[];
 };
+
+/** Una cita de Koibox en la agenda del panel */
+export type KoiboxAgendaItem = Interval & { id: number; title: string | null; client: string | null };
 
 /** Modo Koibox: los datos de cada cuenta para ese día (sin una cuenta, sus profesionales usan nuestro horario). */
 export type AgendaKoibox = {
@@ -105,6 +110,7 @@ export async function loadAgendaColumns(opts: {
     let shifts: AgendaShift[];
     let blocks: Interval[] = [];
     let koiboxBusy: Interval[] = [];
+    let koiboxAppointments: KoiboxAgendaItem[] = [];
     let belongsHere: boolean;
 
     if (snapshot) {
@@ -129,6 +135,16 @@ export async function loadAgendaColumns(opts: {
       // Solo citas: los bloqueos ya van aparte (busyOn junta las dos cosas)
       koiboxBusy = belongsHere
         ? subtractBlocks(busyOn(snapshot, s.koiboxUserId!, opts.date, opts.zone), blocks)
+        : [];
+      koiboxAppointments = belongsHere
+        ? snapshot.appointments
+            .filter((a) => a.userId === s.koiboxUserId && a.date === opts.date && a.id !== undefined && a.start < a.end)
+            .map((a) => ({
+              ...toInstants(a),
+              id: a.id!,
+              title: a.title ?? null,
+              client: a.client ?? null,
+            }))
         : [];
     } else {
       // ---- Modo local (o Koibox sin datos de esa cuenta): nuestro horario ----
@@ -165,6 +181,7 @@ export async function loadAgendaColumns(opts: {
       unlinked: Boolean(opts.koibox) && !linked,
       koiboxAccount: linked ? s.koiboxAccount : null,
       koiboxBusy: s.active ? koiboxBusy : [],
+      koiboxAppointments: s.active ? koiboxAppointments : [],
     });
   }
   return columns;

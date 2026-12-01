@@ -14,6 +14,8 @@ export const appointmentStatus = pgEnum("appointment_status", [
 ]);
 export const appointmentSource = pgEnum("appointment_source", [
   "web", "phone", "whatsapp",
+  // Creada en Koibox (recepción) y traída al panel con «Gestionar desde la app»
+  "koibox",
 ]);
 
 // Una foto es un archivo en el almacenamiento (la clave) más sus medidas.

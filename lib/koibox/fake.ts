@@ -205,7 +205,16 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       // Como la API real: `notas` son las de la clienta (las mismas en todas sus citas)
       notas: client?.notas ?? null,
       user: { value: a.userId, text: user?.name ?? "" },
-      cliente: client ? { value: client.id, text: [client.nombre, client.apellido1].filter(Boolean).join(" ") } : null,
+      // Como la API real: la clienta con su nombre y sus datos de contacto
+      cliente: client
+        ? {
+            value: client.id,
+            text: [client.nombre, client.apellido1].filter(Boolean).join(" "),
+            movil: client.movil ?? null,
+            prefijo_tel: client.prefijo_tel ?? null,
+            email: client.email ?? null,
+          }
+        : null,
       estado: { id: a.status, value: a.status, nombre: STATUS_LABEL[a.status] ?? "" },
       servicios: a.serviceIds.map((id) => ({ id, nombre: center.seed.services.find((s) => s.id === id)?.name ?? "" })),
       // Al leer, cada etiqueta como objeto con su id (la API real puede darlas así o como número)

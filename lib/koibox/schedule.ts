@@ -10,7 +10,9 @@ import type { KoiboxSchedule, KoiboxScheduleDay } from "./types";
 // Son datos planos (sin clases ni fechas) para poder guardarlos en caché.
 export type KoiboxSnapshot = {
   schedules: KoiboxSchedule[];
-  appointments: { userId: number; date: string; start: string; end: string }[]; // solo las que ocupan hueco
+  // Solo las que ocupan hueco. id, title y client: para enseñarlas en la agenda del panel (la web
+  // solo usa las horas). Opcionales: una foto guardada antes en la caché no los trae.
+  appointments: { userId: number; date: string; start: string; end: string; id?: number; title?: string; client?: string }[];
   blocks: { userId: number; date: string; start: string; end: string; recurrence: string }[];
 };
 
