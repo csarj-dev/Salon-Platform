@@ -211,6 +211,16 @@ describe("adoptKoiboxAppointment", () => {
     expect(await db.select().from(client).where(eq(client.phone, "611222333"))).toHaveLength(1);
   });
 
+  it("reutiliza a la clienta aunque aquí tenga el móvil con prefijo (+34…)", async () => {
+    await book("10:00", { name: "Marta Ruiz", phone: "+34611222333", email: "marta@example.com" });
+    const k = await inKoiboxNew();
+    const r = await adopt(k.id);
+    if (!r.ok) throw new Error("no se trajo");
+    const clients = await db.select().from(client);
+    expect(clients.map((c) => c.phone)).toEqual(["+34611222333"]);
+    expect((await row(r.appointmentId)).clientId).toBe(clients[0].id);
+  });
+
   it("sin móvil en Koibox: lo pide; con el que escribe recepción, sí", async () => {
     const k = await inKoiboxNew({ cliente: 901 });
     expect(await adopt(k.id)).toEqual({ ok: false, reason: "phone_needed" });

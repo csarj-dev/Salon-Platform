@@ -6,10 +6,11 @@
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { db } from "../db";
-import { appointment, koiboxServiceMap, location, locationService, staff } from "../db/schema";
+import { appointment, client, koiboxServiceMap, location, locationService, staff } from "../db/schema";
 import { isSlotConflict, pgErrorCode } from "./booking";
 import { phoneSchema } from "./booking-schema";
 import { koiboxClientPhone, koiboxServiceIds } from "./koibox/adopt-parse";
+import { phoneVariants } from "./koibox/phone";
 import { insertAppointment, resolveServices, upsertClient } from "./appointment-create";
 import { koiboxApiFor, type KoiboxApiFor } from "./koibox-sync";
 import { freesSlot } from "./koibox/statuses";
@@ -154,8 +155,13 @@ export async function adoptKoiboxAppointment(
     return { ok: false, reason: "service_unlinked", serviceNames: unlinked.map((s) => s.name ?? `#${s.koiboxId}`) };
   }
   const typed = input.phone ? phoneSchema.safeParse(input.phone) : null;
-  const phone = typed?.success ? typed.data : p.phone;
-  if (!phone) return { ok: false, reason: "phone_needed" };
+  const given = typed?.success ? typed.data : p.phone;
+  if (!given) return { ok: false, reason: "phone_needed" };
+  // La clienta puede estar ya aquí con el mismo móvil escrito de otra forma («+34611…» y «611…»):
+  // se usa el que ya tiene, para no crearla dos veces
+  const variants = phoneVariants(given, config.phoneCountryCode).map((v) => v.replace(/\s/g, ""));
+  const [known] = await db.select({ phone: client.phone }).from(client).where(inArray(client.phone, variants)).limit(1);
+  const phone = known?.phone ?? given;
   if (!p.clientName.trim()) return { ok: false, reason: "no_name" };
 
   const serviceIds = p.services.map((s) => s.serviceId!);
