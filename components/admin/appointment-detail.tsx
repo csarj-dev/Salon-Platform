@@ -38,8 +38,10 @@ export type AppointmentDetailData = {
   cancelledAt?: Date | null;
   cancelReason?: string | null;
   cancelledByName?: string | null;
-  // La anuló recepción en Koibox y lo leímos de allí (lib/koibox-cancellations.ts)
+  // La anuló recepción en Koibox y lo leímos de allí (lib/koibox-changes.ts)
   cancelledInKoiboxAt?: Date | null;
+  // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí
+  movedInKoiboxAt?: Date | null;
   validatedByName?: string | null;
   depositTermsAcceptedAt?: Date | null; // casilla «el depósito no se devuelve» (reserva web)
   rescheduledAt?: Date | null;
@@ -233,7 +235,15 @@ export async function AppointmentDetail({
     lines.push(<p key="terms">{t("depositTermsAccepted", { date: fmt(data.depositTermsAcceptedAt) })}</p>);
   }
   if (data.validatedByName) lines.push(<p key="validated">{t("validatedBy", { name: data.validatedByName })}</p>);
-  if (data.rescheduledAt) lines.push(<p key="moved">{t("rescheduledAt", { date: fmt(data.rescheduledAt) })}</p>);
+  if (data.rescheduledAt) {
+    // El último cambio de hora se hizo en Koibox (lo dice la marca, que se pone a la vez)
+    const inKoibox = data.movedInKoiboxAt && data.movedInKoiboxAt.getTime() === data.rescheduledAt.getTime();
+    lines.push(
+      <p key="moved">
+        {inKoibox ? t("movedInKoibox", { date: fmt(data.rescheduledAt) }) : t("rescheduledAt", { date: fmt(data.rescheduledAt) })}
+      </p>,
+    );
+  }
   if (data.status === "cancelled" && data.cancelledAt) {
     lines.push(
       <p key="cancelled">

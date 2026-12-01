@@ -345,6 +345,8 @@ export const appointment = pgTable(
     // La anularon en Koibox (recepción) y lo leímos de allí: cuándo lo vimos. El dinero no se toca
     // solo: si tenía el depósito pagado, el equipo decide en el panel si se devuelve o se guarda.
     cancelledInKoiboxAt: timestamp("cancelled_in_koibox_at", { withTimezone: true }),
+    // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí: cuándo lo vimos
+    movedInKoiboxAt: timestamp("moved_in_koibox_at", { withTimezone: true }),
     // Identificador secreto para la página de confirmación (/booking/confirmed/<token>)
     publicToken: uuid("public_token").notNull().defaultRandom().unique(),
     // Copia de la cita en Koibox: en qué cuenta está y con qué id.

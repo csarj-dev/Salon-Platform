@@ -15,7 +15,7 @@ import {
   type DepositRow,
 } from "@/lib/deposit-db";
 import { formatDateTime, formatPrice, formatTime, timeLeftParts } from "@/lib/format";
-import { koiboxCancellationsToDecide } from "@/lib/koibox-cancellations";
+import { koiboxCancellationsToDecide } from "@/lib/koibox-changes";
 import { can } from "@/lib/permissions";
 import { loadSalonConfig } from "@/lib/salon-config";
 import { requireStaff } from "@/lib/session";

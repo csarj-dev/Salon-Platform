@@ -11,7 +11,7 @@ import { cancelAppointment, toChangeOptions } from "../lib/appointment-changes";
 import {
   depositsSavedFrom, keepDepositAtTill, savedDepositExpiry, toSavedDepositOptions,
 } from "../lib/deposit-credits";
-import { koiboxCancellationsToDecide } from "../lib/koibox-cancellations";
+import { koiboxCancellationsToDecide } from "../lib/koibox-changes";
 import { refundPayment } from "../lib/payments-db";
 import { salonConfigSchema } from "../lib/salon-config";
 
@@ -265,7 +265,7 @@ describe("depósito guardado al cobrar en caja el servicio entero", () => {
 });
 
 describe("anulada por recepción en Koibox: el equipo decide el depósito", () => {
-  // Como la deja lib/koibox-cancellations.ts al leer la anulación de Koibox
+  // Como la deja lib/koibox-changes.ts al leer la anulación de Koibox
   const cancelInKoibox = (appt: number) =>
     db
       .update(appointment)

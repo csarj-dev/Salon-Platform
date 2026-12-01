@@ -345,6 +345,7 @@
       "validatedBy": "Deposit validated by {name}",
       "depositTermsAccepted": "Accepted that the deposit is non-refundable on {date}",
       "rescheduledAt": "Time changed on {date}",
+      "movedInKoibox": "Time changed in Koibox (seen on {date})",
       "cancelledBy": "Cancelled by {name} on {date}",
       "cancelledNoAuthor": "Cancelled on {date} (by the client or not recorded)",
       "cancelledInKoibox": "Cancelled in Koibox (seen on {date})",
@@ -384,6 +385,7 @@
         "checking": "Checking…",
         "checkStill": "Still on in Koibox.",
         "checkCancelled": "It was cancelled in Koibox: we've cancelled it here too.",
+        "checkMoved": "It had been changed in Koibox: we've changed it here too and emailed the client.",
         "nothing": "There was nothing pending.",
         "errors": {
           "invalid": "The data isn't valid. Reload the page.",
@@ -393,7 +395,8 @@
           "server": "Couldn't retry. Try again.",
           "checkFailed": "Couldn't read Koibox: {message}",
           "notLinked": "This appointment isn't linked to Koibox.",
-          "notActive": "This appointment is no longer on here. Reload the page."
+          "notActive": "This appointment is no longer on here (or its time is being changed). Reload the page.",
+          "slotTaken": "In Koibox it was moved to a time that clashes here with another appointment. Check both."
         },
         "short": {
           "synced": "Up to date",

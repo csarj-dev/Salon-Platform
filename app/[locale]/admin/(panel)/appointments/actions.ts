@@ -11,7 +11,7 @@ import { freeGapsFor } from "@/lib/agenda-gaps";
 import { resendKind } from "@/lib/email/resend-kind";
 import { cancelAppointment, toChangeOptions } from "@/lib/appointment-changes";
 import { keepDepositAtTill, toSavedDepositOptions } from "@/lib/deposit-credits";
-import { checkKoiboxAppointment } from "@/lib/koibox-cancellations";
+import { checkKoiboxAppointment } from "@/lib/koibox-changes";
 import { markDepositPaid } from "@/lib/deposit-db";
 import { refundPayment } from "@/lib/payments-db";
 import {
@@ -244,12 +244,13 @@ export async function retryKoiboxAction(appointmentId: number): Promise<KoiboxRe
 }
 
 export type KoiboxCheckActionResult =
-  | { ok: true; cancelled: boolean }
-  | { ok: false; error: "invalid" | "disabled" | "notFound" | "notLinked" | "notActive" | "server" }
+  | { ok: true; change: "cancelled" | "moved" | null }
+  | { ok: false; error: "invalid" | "disabled" | "notFound" | "notLinked" | "notActive" | "slotTaken" | "server" }
   | { ok: false; error: "checkFailed"; message: string };
 
 // «Comprobar en Koibox»: si recepción la anuló (o la borró) allí, se anula aquí y el hueco vuelve a
-// la web. Lo mismo que hace el cron cada 15 minutos, para no esperarlo. El dinero no se toca.
+// la web; si la cambió de hora o de profesional, se cambia aquí y se avisa a la clienta.
+// Lo mismo que hace el cron cada 15 minutos, para no esperarlo. El dinero no se toca.
 export async function checkKoiboxAction(appointmentId: number): Promise<KoiboxCheckActionResult> {
   const locale = await getLocale();
   await requireStaff(locale, "appointments.manage");
@@ -259,13 +260,19 @@ export async function checkKoiboxAction(appointmentId: number): Promise<KoiboxCh
   if (!writesToKoibox(config)) return { ok: false, error: "disabled" };
 
   try {
-    const result = await checkKoiboxAppointment(appointmentId, config, { apiFor: koiboxPanelApiFor(config) });
+    const result = await checkKoiboxAppointment(appointmentId, config, {
+      apiFor: koiboxPanelApiFor(config),
+      // Cambiada de hora en Koibox: «Tu cita ha cambiado», después de responder
+      onMoved: async (id) => after(() => sendAppointmentEmail(id, "rescheduled")),
+    });
     if (!result.ok) {
       if (result.reason === "koibox") return { ok: false, error: "checkFailed", message: result.message ?? "" };
-      const error = ({ not_found: "notFound", not_linked: "notLinked", not_active: "notActive" } as const)[result.reason];
+      const error = (
+        { not_found: "notFound", not_linked: "notLinked", not_active: "notActive", slot_taken: "slotTaken" } as const
+      )[result.reason];
       return { ok: false, error };
     }
-    if (result.cancelled) refresh(locale);
+    if (result.change) refresh(locale);
     return result;
   } catch (error) {
     console.error("[appointments] comprobar en Koibox", error);

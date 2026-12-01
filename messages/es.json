@@ -345,6 +345,7 @@
       "validatedBy": "Depósito validado por {name}",
       "depositTermsAccepted": "Aceptó que el depósito no se devuelve el {date}",
       "rescheduledAt": "Cambiada de hora el {date}",
+      "movedInKoibox": "Cambiada de hora en Koibox (lo vimos el {date})",
       "cancelledBy": "Cancelada por {name} el {date}",
       "cancelledNoAuthor": "Cancelada el {date} (por la clienta o sin registro)",
       "cancelledInKoibox": "Anulada en Koibox (lo vimos el {date})",
@@ -400,6 +401,7 @@
         "checking": "Comprobando…",
         "checkStill": "Sigue en pie en Koibox.",
         "checkCancelled": "Estaba anulada en Koibox: la hemos anulado aquí también.",
+        "checkMoved": "La habían cambiado en Koibox: la hemos cambiado aquí también y le avisamos por correo.",
         "nothing": "No había nada pendiente.",
         "errors": {
           "invalid": "Los datos no son válidos. Recarga la página.",
@@ -409,7 +411,8 @@
           "server": "No se pudo reintentar. Inténtalo otra vez.",
           "checkFailed": "No se pudo leer Koibox: {message}",
           "notLinked": "Esta cita no está enlazada con Koibox.",
-          "notActive": "Esta cita ya no está en pie aquí. Recarga la página."
+          "notActive": "Esta cita ya no está en pie aquí (o se está cambiando de hora). Recarga la página.",
+          "slotTaken": "En Koibox la cambiaron a una hora que aquí choca con otra cita. Revísalo en las dos."
         },
         "short": {
           "synced": "Al día",
