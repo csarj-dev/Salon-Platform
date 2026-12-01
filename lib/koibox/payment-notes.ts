@@ -44,11 +44,14 @@ export function paymentNotes(f: PaymentFacts, currency: string, zone: string): P
   for (const u of f.usedSaved) {
     lines.push(`Depósito ${money(u.amountCents)} pagado con un depósito guardado (de la reserva web #${u.sourceAppointmentId})`);
   }
+  // Lo guarda la web (la clienta lo usa sola al reservar): si recepción lo cargara también en el
+  // monedero de Koibox, se podría gastar dos veces (decisión del 1-dic)
+  const notInWallet = "no cargarlo en el monedero: la clienta lo usa al reservar en la web";
   for (const s of f.savedFrom) {
     lines.push(
       s.origin === "paid_in_full"
-        ? `Pagó el servicio entero: depósito ${money(s.amountCents)} guardado para otra cita hasta el ${day(s.expiresAt)}`
-        : `Depósito ${money(s.amountCents)} guardado para otra cita hasta el ${day(s.expiresAt)}`,
+        ? `Pagó el servicio entero: depósito ${money(s.amountCents)} guardado para otra cita hasta el ${day(s.expiresAt)} · ${notInWallet}`
+        : `Depósito ${money(s.amountCents)} guardado para otra cita hasta el ${day(s.expiresAt)} · ${notInWallet}`,
     );
   }
 

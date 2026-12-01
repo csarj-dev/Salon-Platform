@@ -33,13 +33,17 @@ describe("paymentNotes", () => {
     });
   });
 
-  it("depósito guardado de esta cita: en caja o al anular, con hasta cuándo vale", () => {
+  it("depósito guardado de esta cita: en caja o al anular, con hasta cuándo vale y que no va al monedero", () => {
     const expiresAt = new Date("2027-05-25T09:00:00Z");
     const atTill = notes({ depositPaid: true, cards: [card], savedFrom: [{ amountCents: 1500, expiresAt, origin: "paid_in_full" }] });
     expect(atTill.tag).toBe(WEB_TAG.DEPOSIT_SAVED);
-    expect(atTill.lines.at(-1)).toBe("Pagó el servicio entero: depósito 15,00 € guardado para otra cita hasta el 25/05/2027");
+    expect(atTill.lines.at(-1)).toBe(
+      "Pagó el servicio entero: depósito 15,00 € guardado para otra cita hasta el 25/05/2027 · no cargarlo en el monedero: la clienta lo usa al reservar en la web",
+    );
     const cancelled = notes({ depositPaid: true, savedFrom: [{ amountCents: 1500, expiresAt, origin: "cancelled" }] });
-    expect(cancelled.lines).toEqual(["Depósito 15,00 € guardado para otra cita hasta el 25/05/2027"]);
+    expect(cancelled.lines).toEqual([
+      "Depósito 15,00 € guardado para otra cita hasta el 25/05/2027 · no cargarlo en el monedero: la clienta lo usa al reservar en la web",
+    ]);
   });
 
   it("sin pagos: nada que apuntar y la etiqueta no se toca", () => {
