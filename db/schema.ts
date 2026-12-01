@@ -342,6 +342,9 @@ export const appointment = pgTable(
     cancelledBy: text("cancelled_by").references(() => user.id, { onDelete: "set null" }),
     // Motivo opcional al cancelar (texto libre, corto)
     cancelReason: text("cancel_reason"),
+    // La anularon en Koibox (recepción) y lo leímos de allí: cuándo lo vimos. El dinero no se toca
+    // solo: si tenía el depósito pagado, el equipo decide en el panel si se devuelve o se guarda.
+    cancelledInKoiboxAt: timestamp("cancelled_in_koibox_at", { withTimezone: true }),
     // Identificador secreto para la página de confirmación (/booking/confirmed/<token>)
     publicToken: uuid("public_token").notNull().defaultRandom().unique(),
     // Copia de la cita en Koibox: en qué cuenta está y con qué id.

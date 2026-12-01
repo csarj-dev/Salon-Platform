@@ -11,10 +11,11 @@ import { freeGapsFor } from "@/lib/agenda-gaps";
 import { resendKind } from "@/lib/email/resend-kind";
 import { cancelAppointment, toChangeOptions } from "@/lib/appointment-changes";
 import { keepDepositAtTill, toSavedDepositOptions } from "@/lib/deposit-credits";
+import { checkKoiboxAppointment } from "@/lib/koibox-cancellations";
 import { markDepositPaid } from "@/lib/deposit-db";
 import { refundPayment } from "@/lib/payments-db";
 import {
-  pushNewWebBooking, retryKoiboxSync, syncKoiboxChange, syncPendingKoibox, writesToKoibox,
+  koiboxPanelApiFor, pushNewWebBooking, retryKoiboxSync, syncKoiboxChange, syncPendingKoibox, writesToKoibox,
 } from "@/lib/koibox-sync";
 import {
   createStaffAppointment, findClientByPhone, type ClientLookup, type StaffBookingResult,
@@ -238,6 +239,36 @@ export async function retryKoiboxAction(appointmentId: number): Promise<KoiboxRe
     return result.ok ? result : { ok: false, error: "koibox", message: result.message };
   } catch (error) {
     console.error("[appointments] reintentar Koibox", error);
+    return { ok: false, error: "server" };
+  }
+}
+
+export type KoiboxCheckActionResult =
+  | { ok: true; cancelled: boolean }
+  | { ok: false; error: "invalid" | "disabled" | "notFound" | "notLinked" | "notActive" | "server" }
+  | { ok: false; error: "checkFailed"; message: string };
+
+// «Comprobar en Koibox»: si recepción la anuló (o la borró) allí, se anula aquí y el hueco vuelve a
+// la web. Lo mismo que hace el cron cada 15 minutos, para no esperarlo. El dinero no se toca.
+export async function checkKoiboxAction(appointmentId: number): Promise<KoiboxCheckActionResult> {
+  const locale = await getLocale();
+  await requireStaff(locale, "appointments.manage");
+  if (!idSchema.safeParse(appointmentId).success) return { ok: false, error: "invalid" };
+
+  const config = await loadSalonConfig();
+  if (!writesToKoibox(config)) return { ok: false, error: "disabled" };
+
+  try {
+    const result = await checkKoiboxAppointment(appointmentId, config, { apiFor: koiboxPanelApiFor(config) });
+    if (!result.ok) {
+      if (result.reason === "koibox") return { ok: false, error: "checkFailed", message: result.message ?? "" };
+      const error = ({ not_found: "notFound", not_linked: "notLinked", not_active: "notActive" } as const)[result.reason];
+      return { ok: false, error };
+    }
+    if (result.cancelled) refresh(locale);
+    return result;
+  } catch (error) {
+    console.error("[appointments] comprobar en Koibox", error);
     return { ok: false, error: "server" };
   }
 }

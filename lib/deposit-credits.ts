@@ -31,8 +31,8 @@ export function savedDepositExpiry(now: Date, months: number, zone: string): Dat
 export type NewDepositCredit = typeof depositCredit.$inferInsert;
 
 // Lo que habría que guardar de esta cita: una fila por categoría de su depósito.
-// Vacío si no hay nada que guardar: no estaba confirmada, el depósito no se pagó, se devolvió,
-// o ya se guardó antes (una cita guarda su depósito una sola vez).
+// Vacío si no hay nada que guardar: no estaba confirmada (o anulada en Koibox), el depósito no se
+// pagó, se devolvió, o ya se guardó antes (una cita guarda su depósito una sola vez).
 // Solo lee: quien lo guarda lo inserta en la misma transacción que su cambio.
 export async function depositCreditsToSave(
   appointmentId: number,
@@ -46,10 +46,13 @@ export async function depositCreditsToSave(
       serviceId: appointment.serviceId,
       depositCents: appointment.depositCents,
       depositPaidAt: appointment.depositPaidAt,
+      cancelledInKoiboxAt: appointment.cancelledInKoiboxAt,
     })
     .from(appointment)
     .where(eq(appointment.id, appointmentId));
-  if (!appt || (appt.status !== "booked" && appt.status !== "completed")) return [];
+  // Una anulada en Koibox también: allí no sabemos quién la anuló ni por qué, y lo decide el equipo
+  const cancelledInKoibox = appt?.status === "cancelled" && appt.cancelledInKoiboxAt !== null;
+  if (!appt || (appt.status !== "booked" && appt.status !== "completed" && !cancelledInKoibox)) return [];
   if (appt.depositCents === null || appt.depositPaidAt === null) return [];
   const [already] = await db
     .select({ id: depositCredit.id })
@@ -143,7 +146,7 @@ export async function depositPaidAt(appointmentId: number): Promise<Date | null>
   return row?.paidAt ?? null;
 }
 
-// ---- Guardarlo al cobrar en caja ----
+// ---- Guardarlo al cobrar en caja (o al anularla recepción en Koibox) ----
 
 export type KeepAtTillResult =
   | { ok: true; cents: number; expiresAt: Date }
@@ -153,6 +156,8 @@ export type KeepAtTillResult =
 
 // La clienta paga en caja el servicio entero: el depósito que ya pagó no se descuenta y se le
 // guarda para otra cita, igual que al anular a tiempo. La cita no cambia.
+// También para una cita que recepción anuló en Koibox: el equipo decide guardarle el depósito
+// (aunque la cita no haya empezado), y queda como guardado al anular.
 export async function keepDepositAtTill(
   appointmentId: number,
   opts: SavedDepositOptions | undefined,
@@ -161,11 +166,12 @@ export async function keepDepositAtTill(
 ): Promise<KeepAtTillResult> {
   if (!opts) return { ok: false, reason: "disabled" };
   const [appt] = await db
-    .select({ startsAt: appointment.startsAt })
+    .select({ startsAt: appointment.startsAt, status: appointment.status, cancelledInKoiboxAt: appointment.cancelledInKoiboxAt })
     .from(appointment)
     .where(eq(appointment.id, appointmentId));
   if (!appt) return { ok: false, reason: "not_found" };
-  if (appt.startsAt > now) return { ok: false, reason: "not_started" };
+  const cancelledInKoibox = appt.status === "cancelled" && appt.cancelledInKoiboxAt !== null;
+  if (!cancelledInKoibox && appt.startsAt > now) return { ok: false, reason: "not_started" };
 
   const credits = await depositCreditsToSave(appointmentId, opts, now);
   return db.transaction(async (tx) => {
@@ -178,7 +184,8 @@ export async function keepDepositAtTill(
       .limit(1);
     if (already) return { ok: false, reason: "already_saved" } as const;
     if (credits.length === 0) return { ok: false, reason: "not_eligible" } as const;
-    await tx.insert(depositCredit).values(credits.map((c) => ({ ...c, origin: "paid_in_full", createdBy: userId })));
+    const origin = cancelledInKoibox ? "cancelled" : "paid_in_full";
+    await tx.insert(depositCredit).values(credits.map((c) => ({ ...c, origin, createdBy: userId })));
     return {
       ok: true,
       cents: credits.reduce((sum, c) => sum + c.amountCents, 0),

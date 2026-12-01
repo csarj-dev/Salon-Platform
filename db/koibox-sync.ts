@@ -1,9 +1,11 @@
 // Pone Koibox al día a mano (lo mismo que hace el cron /api/cron/koibox):
 //   npx tsx db/koibox-sync.ts            enseña lo pendiente, sin tocar nada
-//   npx tsx db/koibox-sync.ts --apply    vence los depósitos que tocan y lo lleva todo a Koibox
+//   npx tsx db/koibox-sync.ts --apply    anula aquí las que se anularon en Koibox, vence los
+//                                        depósitos que tocan y lo lleva todo a Koibox
 import "dotenv/config";
 import { pgClient } from "./index";
 import { formatDateTime } from "../lib/format";
+import { findKoiboxCancellations } from "../lib/koibox-cancellations";
 import { findPendingKoiboxWork, syncPendingKoibox, writesToKoibox } from "../lib/koibox-sync";
 import { loadSalonConfig } from "../lib/salon-config";
 
@@ -26,9 +28,18 @@ async function main() {
     return;
   }
 
-  if (!args.includes("--apply")) {
+  const apply = args.includes("--apply");
+  // Citas web que recepción anuló en Koibox: con --apply se anulan aquí (el hueco vuelve a la web)
+  const c = await findKoiboxCancellations(config, { apply });
+  for (const f of c.found) {
+    const when = formatDateTime(f.startsAt, config.defaultLocale, config.timezone);
+    console.log(`#${f.id}  ${when}  ${f.clientName}  → anulada en Koibox (cita ${f.koiboxAppointmentId})${apply ? ": anulada aquí" : ""}`);
+  }
+  for (const f of c.failed) console.log(`No se pudieron leer las anulaciones de la cuenta "${f.account}": ${f.message}`);
+
+  if (!apply) {
     const pending = await findPendingKoiboxWork();
-    if (pending.length === 0) console.log("Koibox está al día.");
+    if (pending.length === 0 && c.found.length === 0) console.log("Koibox está al día.");
     for (const p of pending) {
       const what = WHAT[p.work.kind === "change" ? p.work.change.kind : p.work.kind];
       console.log(`#${p.id}  ${formatDateTime(p.startsAt, config.defaultLocale, config.timezone)}  ${p.clientName}  → ${what}`);

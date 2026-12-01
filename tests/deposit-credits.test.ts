@@ -11,6 +11,7 @@ import { cancelAppointment, toChangeOptions } from "../lib/appointment-changes";
 import {
   depositsSavedFrom, keepDepositAtTill, savedDepositExpiry, toSavedDepositOptions,
 } from "../lib/deposit-credits";
+import { koiboxCancellationsToDecide } from "../lib/koibox-cancellations";
 import { refundPayment } from "../lib/payments-db";
 import { salonConfigSchema } from "../lib/salon-config";
 
@@ -260,5 +261,46 @@ describe("depósito guardado al cobrar en caja el servicio entero", () => {
       throw new Error("no debería llamar al banco");
     }) as unknown as typeof fetch;
     expect(await refundPayment(p.id, config, { fetchFn: noBank })).toEqual({ ok: false, reason: "deposit_saved" });
+  });
+});
+
+describe("anulada por recepción en Koibox: el equipo decide el depósito", () => {
+  // Como la deja lib/koibox-cancellations.ts al leer la anulación de Koibox
+  const cancelInKoibox = (appt: number) =>
+    db
+      .update(appointment)
+      .set({ status: "cancelled", cancelledAt: NOW, cancelReason: "Anulada en Koibox", cancelledInKoiboxAt: NOW })
+      .where(eq(appointment.id, appt));
+
+  it("sale en «falta decidir» hasta que se guarda; se guarda aunque la cita no haya empezado", async () => {
+    const appt = await bookedAppointment([ids.lam], 1500);
+    await cancelInKoibox(appt);
+    expect((await koiboxCancellationsToDecide(NOW)).map((r) => r.id)).toContain(appt);
+
+    const r = await keepDepositAtTill(appt, toSavedDepositOptions(config), null, NOW);
+    expect(r).toMatchObject({ ok: true, cents: 1500 });
+    const [c] = await credits(appt);
+    expect(c).toMatchObject({ origin: "cancelled", amountCents: 1500, usedAt: null }); // guardado al anular
+    expect((await koiboxCancellationsToDecide(NOW)).map((r) => r.id)).not.toContain(appt);
+  });
+
+  it("devuelto: ya no falta decidir", async () => {
+    const appt = await bookedAppointment([ids.lam], 1500);
+    await db.insert(payment).values({
+      appointmentId: appt, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+      orderCode: "1234Credit09", amountCents: 1500, status: "refunded", notifiedAt: NOW, refundedAt: NOW,
+    });
+    await cancelInKoibox(appt);
+    expect((await koiboxCancellationsToDecide(NOW)).map((r) => r.id)).not.toContain(appt);
+  });
+
+  it("una cancelada de otra forma (sin «anulada en Koibox») sigue sin poder guardarse con este botón", async () => {
+    const appt = await bookedAppointment([ids.lam], 1500);
+    await db.update(appointment).set({ status: "cancelled", cancelledAt: NOW }).where(eq(appointment.id, appt));
+    expect(await keepDepositAtTill(appt, toSavedDepositOptions(config), null, NOW)).toEqual({
+      ok: false,
+      reason: "not_started",
+    });
+    expect((await koiboxCancellationsToDecide(NOW)).map((r) => r.id)).not.toContain(appt);
   });
 });

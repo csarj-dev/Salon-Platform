@@ -312,6 +312,7 @@
       "keepAtTill": "Save the deposit",
       "keepingAtTill": "Saving…",
       "confirmKeepAtTill": "Is the client paying the full price at the till? Her {amount} deposit will be saved for her next appointment for the same services, until {date}, and she'll get an email.",
+      "confirmKeepCancelled": "Save the client's {amount} deposit for her next appointment for the same services, until {date}? She'll get an email.",
       "back": "Back",
       "errors": {
         "invalid": "Invalid data.",
@@ -346,6 +347,8 @@
       "rescheduledAt": "Time changed on {date}",
       "cancelledBy": "Cancelled by {name} on {date}",
       "cancelledNoAuthor": "Cancelled on {date} (by the client or not recorded)",
+      "cancelledInKoibox": "Cancelled in Koibox (seen on {date})",
+      "koiboxDecideDeposit": "Her deposit needs a decision: refund it or save it for another appointment.",
       "reason": "Reason: {reason}",
       "whatsapp": "Message on WhatsApp",
       "client": "Client",
@@ -377,13 +380,20 @@
         "retry": "Retry",
         "retrying": "Retrying…",
         "retried": "Done: it's up to date in Koibox.",
+        "check": "Check in Koibox",
+        "checking": "Checking…",
+        "checkStill": "Still on in Koibox.",
+        "checkCancelled": "It was cancelled in Koibox: we've cancelled it here too.",
         "nothing": "There was nothing pending.",
         "errors": {
           "invalid": "The data isn't valid. Reload the page.",
           "disabled": "This salon doesn't use Koibox.",
           "notFound": "That appointment no longer exists. Reload the page.",
           "koibox": "Koibox didn't accept it: {message}",
-          "server": "Couldn't retry. Try again."
+          "server": "Couldn't retry. Try again.",
+          "checkFailed": "Couldn't read Koibox: {message}",
+          "notLinked": "This appointment isn't linked to Koibox.",
+          "notActive": "This appointment is no longer on here. Reload the page."
         },
         "short": {
           "synced": "Up to date",
@@ -600,6 +610,9 @@
       "expiredTitle": "Expired (last 14 days)",
       "expiredIntro": "The slot has already been released. Message the client in case she wants another time; if she had already paid, talk to her before booking again.",
       "expiredEmpty": "No recently expired bookings.",
+      "koiboxDecideTitle": "Cancelled in Koibox · deposit needs a decision",
+      "koiboxCancelledAt": "cancelled in Koibox (seen on {when})",
+      "koiboxDecideIntro": "Reception cancelled them in Koibox and the slot is already free on the website. Open the appointment and refund the deposit or save it for another appointment.",
       "tiles": {
         "pending": "Awaiting payment",
         "dueSoon": "Due in under 3 h",
@@ -1025,7 +1038,7 @@
   },
   "Email": {
     "depositCode": {"subject": "Your code: {code} · {salon}", "preheader": "Your code is {code}", "greeting": "Hello,", "intro": "Here is your code to use your saved {amount} deposit at {salon}:", "codeLabel": "Code", "expires": "It expires in 10 minutes.", "ignore": "If you didn't ask for it, ignore this email: nobody can use your deposit without the code."},
-    "depositSaved": {"subject": "We've saved your deposit · {salon}", "preheader": "{amount} for your next appointment, until {date}.", "intro": "Since you paid the full price of your appointment on {when} ({service}), your {amount} deposit is saved for your next appointment for the same services, until {date}.", "howTo": "To use it, choose “I have a saved deposit” when booking online: we'll email you a code.", "button": "Book an appointment"},
+    "depositSaved": {"subject": "We've saved your deposit · {salon}", "preheader": "{amount} for your next appointment, until {date}.", "intro": "Since you paid the full price of your appointment on {when} ({service}), your {amount} deposit is saved for your next appointment for the same services, until {date}.", "introCancelled": "Your appointment on {when} ({service}) was cancelled and your {amount} deposit is saved for your next appointment for the same services, until {date}.", "howTo": "To use it, choose “I have a saved deposit” when booking online: we'll email you a code.", "button": "Book an appointment"},
     "common": {
       "greeting": "Hello {name},",
       "service": "Service",

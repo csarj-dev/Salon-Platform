@@ -4,6 +4,7 @@ import type { EmailStatusInfo } from "@/lib/email/email-status";
 import type { KoiboxCardState } from "@/lib/koibox/card-state";
 import { KOIBOX_TONE } from "@/components/admin/appointment-marks";
 import { CancelButton } from "@/components/admin/cancel-button";
+import { CheckKoiboxButton } from "@/components/admin/check-koibox-button";
 import { KeepDepositButton } from "@/components/admin/keep-deposit-button";
 import { RefundButton } from "@/components/admin/refund-button";
 import { textAction } from "@/components/admin/panel-ui";
@@ -37,6 +38,8 @@ export type AppointmentDetailData = {
   cancelledAt?: Date | null;
   cancelReason?: string | null;
   cancelledByName?: string | null;
+  // La anuló recepción en Koibox y lo leímos de allí (lib/koibox-cancellations.ts)
+  cancelledInKoiboxAt?: Date | null;
   validatedByName?: string | null;
   depositTermsAcceptedAt?: Date | null; // casilla «el depósito no se devuelve» (reserva web)
   rescheduledAt?: Date | null;
@@ -138,19 +141,19 @@ export async function AppointmentDetail({
     (data.status === "cancelled" || (data.status === "booked" && data.startsAt.getTime() > now));
   const showNoEmail = data.hasEmail === false && (data.status === "booked" || data.status === "cancelled");
 
-  // «Guardar el depósito» al cobrar en caja el servicio entero: cita ya empezada, depósito pagado,
-  // sin devolver y sin nada guardado todavía
+  // «Guardar el depósito»: depósito pagado, sin devolver y sin nada guardado todavía, y además
+  // - al cobrar en caja el servicio entero: cita ya empezada;
+  // - o la anuló recepción en Koibox: el equipo decide si se le guarda (o se le devuelve)
   const savedConfig = config.booking.deposit.saved;
-  // Sin `actionable`: este botón es justo para citas que ya han empezado
+  const cancelledInKoibox = data.status === "cancelled" && !!data.cancelledInKoiboxAt;
+  const depositUndecided =
+    data.depositCents !== null && paidAt !== null && saved.length === 0 && !payments.some((p) => p.status === "refunded");
+  // Sin `actionable`: este botón es justo para citas que ya han empezado (o anuladas)
   const showKeepAtTill =
     canValidate &&
     savedConfig !== undefined &&
-    (data.status === "booked" || data.status === "completed") &&
-    data.depositCents !== null &&
-    paidAt !== null &&
-    saved.length === 0 &&
-    !payments.some((p) => p.status === "refunded") &&
-    data.startsAt.getTime() <= now;
+    depositUndecided &&
+    (((data.status === "booked" || data.status === "completed") && data.startsAt.getTime() <= now) || cancelledInKoibox);
 
   // Líneas de detalle: depósito, quién validó, cambios, cancelación, correo
   const lines: ReactNode[] = [];
@@ -234,13 +237,24 @@ export async function AppointmentDetail({
   if (data.status === "cancelled" && data.cancelledAt) {
     lines.push(
       <p key="cancelled">
-        {data.cancelledByName
-          ? t("cancelledBy", { name: data.cancelledByName, date: fmt(data.cancelledAt) })
-          : t("cancelledNoAuthor", { date: fmt(data.cancelledAt) })}
+        {cancelledInKoibox && data.cancelledInKoiboxAt
+          ? t("cancelledInKoibox", { date: fmt(data.cancelledInKoiboxAt) })
+          : data.cancelledByName
+            ? t("cancelledBy", { name: data.cancelledByName, date: fmt(data.cancelledAt) })
+            : t("cancelledNoAuthor", { date: fmt(data.cancelledAt) })}
       </p>,
     );
   }
-  if (data.cancelReason) lines.push(<p key="reason">{t("reason", { reason: data.cancelReason })}</p>);
+  // Anulada en Koibox: el motivo ya lo dice la línea de arriba
+  if (data.cancelReason && !cancelledInKoibox) lines.push(<p key="reason">{t("reason", { reason: data.cancelReason })}</p>);
+  // El dinero no se tocó al leer la anulación: que se vea que falta decidirlo
+  if (cancelledInKoibox && depositUndecided) {
+    lines.push(
+      <p key="decide" className="font-medium text-danger">
+        {t("koiboxDecideDeposit")}
+      </p>,
+    );
+  }
   if (data.email) {
     const kind = t(`email.kinds.${data.email.kind}`);
     lines.push(
@@ -274,6 +288,12 @@ export async function AppointmentDetail({
         {k.kind === "missing" && <p className="text-muted-foreground">{tK("missingText")}</p>}
       </div>
       {canRetryKoibox && k.kind !== "synced" && <RetryKoiboxButton appointmentId={data.id} />}
+      {/* ¿La anuló recepción en Koibox? Sin esperar al cron (cada 15 minutos) */}
+      {canRetryKoibox &&
+        k.kind === "synced" &&
+        !k.cancelled &&
+        (data.status === "booked" || data.status === "pending_deposit") &&
+        data.startsAt.getTime() > now && <CheckKoiboxButton appointmentId={data.id} />}
     </div>
   );
 
@@ -291,6 +311,7 @@ export async function AppointmentDetail({
       {showKeepAtTill && savedConfig && data.depositCents !== null && (
         <KeepDepositButton
           appointmentId={data.id}
+          variant={cancelledInKoibox ? "cancelled" : "till"}
           amount={money(data.depositCents)}
           until={day(savedDepositExpiry(new Date(now), savedConfig.months, zone))}
         />

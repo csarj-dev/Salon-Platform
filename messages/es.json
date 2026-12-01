@@ -312,6 +312,7 @@
       "keepAtTill": "Guardar el depósito",
       "keepingAtTill": "Guardando…",
       "confirmKeepAtTill": "¿La clienta paga en caja el servicio entero? Su depósito de {amount} se le guarda para su próxima cita de los mismos servicios, hasta el {date}, y se le avisa por correo.",
+      "confirmKeepCancelled": "¿Guardarle a la clienta su depósito de {amount} para su próxima cita de los mismos servicios, hasta el {date}? Se le avisa por correo.",
       "back": "Volver",
       "errors": {
         "invalid": "Datos no válidos.",
@@ -327,10 +328,10 @@
         "noKey": "Falta la clave del TPV de este cobrador en el servidor.",
         "refundUnreachable": "No se pudo hablar con el banco. Inténtalo de nuevo en un momento.",
         "refundRejected": "El banco no aceptó la devolución.",
-        "alreadySaved": "This appointment's deposit is already saved. Reload the page.",
-        "notEligible": "This appointment has no paid deposit that can be saved.",
-        "notStarted": "The appointment hasn't started yet.",
-        "depositSaved": "It can't be refunded: this appointment's deposit was saved for another appointment."
+        "alreadySaved": "El depósito de esta cita ya está guardado. Recarga la página.",
+        "notEligible": "Esta cita no tiene un depósito pagado que se pueda guardar.",
+        "notStarted": "La cita aún no ha empezado.",
+        "depositSaved": "No se puede devolver: el depósito de esta cita se guardó para otra cita."
       }
     },
     "card": {
@@ -346,6 +347,8 @@
       "rescheduledAt": "Cambiada de hora el {date}",
       "cancelledBy": "Cancelada por {name} el {date}",
       "cancelledNoAuthor": "Cancelada el {date} (por la clienta o sin registro)",
+      "cancelledInKoibox": "Anulada en Koibox (lo vimos el {date})",
+      "koiboxDecideDeposit": "Falta decidir su depósito: devolverlo o guardárselo para otra cita.",
       "reason": "Motivo: {reason}",
       "whatsapp": "Escribir por WhatsApp",
       "email": {
@@ -393,13 +396,20 @@
         "retry": "Reintentar",
         "retrying": "Reintentando…",
         "retried": "Hecho: ya está al día en Koibox.",
+        "check": "Comprobar en Koibox",
+        "checking": "Comprobando…",
+        "checkStill": "Sigue en pie en Koibox.",
+        "checkCancelled": "Estaba anulada en Koibox: la hemos anulado aquí también.",
         "nothing": "No había nada pendiente.",
         "errors": {
           "invalid": "Los datos no son válidos. Recarga la página.",
           "disabled": "Este salón no trabaja con Koibox.",
           "notFound": "Esa cita ya no existe. Recarga la página.",
           "koibox": "Koibox no la aceptó: {message}",
-          "server": "No se pudo reintentar. Inténtalo otra vez."
+          "server": "No se pudo reintentar. Inténtalo otra vez.",
+          "checkFailed": "No se pudo leer Koibox: {message}",
+          "notLinked": "Esta cita no está enlazada con Koibox.",
+          "notActive": "Esta cita ya no está en pie aquí. Recarga la página."
         },
         "short": {
           "synced": "Al día",
@@ -600,6 +610,9 @@
       "expiredTitle": "Caducadas (últimos 14 días)",
       "expiredIntro": "El hueco ya se liberó. Escribe a la clienta por si quiere otra hora; si ya había pagado, habla con ella antes de volver a reservar.",
       "expiredEmpty": "No hay reservas caducadas recientes.",
+      "koiboxDecideTitle": "Anuladas en Koibox · falta decidir el depósito",
+      "koiboxCancelledAt": "anulada en Koibox (vista el {when})",
+      "koiboxDecideIntro": "Recepción las anuló en Koibox y el hueco ya se liberó en la web. Abre la cita y devuélvele el depósito o guárdaselo para otra cita.",
       "tiles": {
         "pending": "Esperando pago",
         "dueSoon": "Vencen en menos de 3 h",
@@ -1025,7 +1038,7 @@
   },
   "Email": {
     "depositCode": {"subject": "Tu código: {code} · {salon}", "preheader": "Tu código es {code}", "greeting": "Hola,", "intro": "Este es tu código para usar tu depósito guardado de {amount} en {salon}:", "codeLabel": "Código", "expires": "Caduca en 10 minutos.", "ignore": "Si no lo has pedido tú, ignora este correo: sin el código nadie puede usar tu depósito."},
-    "depositSaved": {"subject": "Te hemos guardado tu depósito · {salon}", "preheader": "{amount} para tu próxima cita, hasta el {date}.", "intro": "Como has pagado entero el servicio de tu cita del {when} ({service}), tu depósito de {amount} queda guardado para tu próxima cita de los mismos servicios, hasta el {date}.", "howTo": "Para usarlo, al reservar en la web elige «Tengo un depósito guardado»: te mandaremos un código a este correo.", "button": "Reservar cita"},
+    "depositSaved": {"subject": "Te hemos guardado tu depósito · {salon}", "preheader": "{amount} para tu próxima cita, hasta el {date}.", "intro": "Como has pagado entero el servicio de tu cita del {when} ({service}), tu depósito de {amount} queda guardado para tu próxima cita de los mismos servicios, hasta el {date}.", "introCancelled": "Tu cita del {when} ({service}) quedó anulada y tu depósito de {amount} queda guardado para tu próxima cita de los mismos servicios, hasta el {date}.", "howTo": "Para usarlo, al reservar en la web elige «Tengo un depósito guardado»: te mandaremos un código a este correo.", "button": "Reservar cita"},
     "common": {
       "greeting": "Hola {name},",
       "service": "Servicio",

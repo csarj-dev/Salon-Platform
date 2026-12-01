@@ -15,6 +15,7 @@ import {
   type DepositRow,
 } from "@/lib/deposit-db";
 import { formatDateTime, formatPrice, formatTime, timeLeftParts } from "@/lib/format";
+import { koiboxCancellationsToDecide } from "@/lib/koibox-cancellations";
 import { can } from "@/lib/permissions";
 import { loadSalonConfig } from "@/lib/salon-config";
 import { requireStaff } from "@/lib/session";
@@ -72,7 +73,11 @@ async function DepositsContent({ locale }: { locale: string }) {
   await io();
   const now = new Date();
   const nowMs = now.getTime();
-  const validated = await depositsValidatedSince(new Date(nowMs - 7 * DAY_MS));
+  const [validated, toDecide] = await Promise.all([
+    depositsValidatedSince(new Date(nowMs - 7 * DAY_MS)),
+    // Anuladas por recepción en Koibox con el depósito pagado: falta devolverlo o guardarlo
+    koiboxCancellationsToDecide(now),
+  ]);
 
   const zone = config.timezone;
   const money = (cents: number) => formatPrice(cents, locale, config.currency);
@@ -155,6 +160,34 @@ async function DepositsContent({ locale }: { locale: string }) {
           </li>
         ))}
       </ul>
+
+      {toDecide.length > 0 && (
+        <section className="space-y-2">
+          <SectionLabel>{t("koiboxDecideTitle")}</SectionLabel>
+          <ul className="overflow-hidden rounded-xl border border-danger bg-card">
+            {toDecide.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b px-4 py-3 last:border-b-0">
+                <span className="min-w-0 flex-[1_1_14rem]">
+                  <Link
+                    href={`/admin/appointments/list?client=${r.clientId}`}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    {r.clientName}
+                  </Link>{" "}
+                  <span className="text-muted-foreground">· {r.clientPhone}</span>
+                </span>
+                <span className="min-w-0 flex-[1_1_16rem] text-sm">
+                  {formatDateTime(r.startsAt, locale, zone)} · {r.serviceName} · {money(r.depositCents)}
+                </span>
+                <span className="w-56 text-sm text-muted-foreground">
+                  {t("koiboxCancelledAt", { when: formatDateTime(r.cancelledInKoiboxAt, locale, zone) })}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted-foreground">{t("koiboxDecideIntro")}</p>
+        </section>
+      )}
 
       {pending.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("pendingEmpty")}</p>
