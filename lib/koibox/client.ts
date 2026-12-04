@@ -26,7 +26,9 @@ import type {
   KoiboxSale,
   KoiboxService,
   KoiboxBlock,
-  KoiboxSchedule
+  KoiboxSchedule,
+  KoiboxWebhook,
+  KoiboxWebhookInput,
 } from "./types";
 
 export const KOIBOX_BASE_URL = "https://api.koibox.cloud/api";
@@ -60,6 +62,10 @@ export interface KoiboxApi {
   listBlocks(q: { to: string }): Promise<KoiboxBlock[]>;
   // Ventas de unas citas (por id de Koibox). Solo lectura.
   listSales(appointmentIds: number[]): Promise<KoiboxSale[]>;
+  // Avisos (webhooks) de la cuenta: verlos, darlos de alta y borrarlos (db/koibox-webhooks.ts)
+  listWebhooks(): Promise<KoiboxWebhook[]>;
+  createWebhook(input: KoiboxWebhookInput): Promise<KoiboxWebhook>;
+  deleteWebhook(id: number): Promise<void>;
 }
 
 export type KoiboxClientOptions = {
@@ -242,6 +248,20 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
     async listSales(appointmentIds) {
       if (appointmentIds.length === 0) return [];
       return listAll<KoiboxSale>("/ventas/", { cita__id__in: appointmentIds });
+    },
+
+    // La documentación no dice si la lista va por páginas: se aceptan las dos formas
+    async listWebhooks() {
+      const data = await request<KoiboxWebhook[] | KoiboxPage<KoiboxWebhook>>("GET", "/webhook-subscriptions/", { limit: PAGE_SIZE });
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.results)) return data.results;
+      throw new KoiboxError("invalid_response", "La lista de webhooks no llegó como se esperaba", { detail: data });
+    },
+
+    createWebhook: (input) => request<KoiboxWebhook>("POST", "/webhook-subscriptions/", undefined, input),
+
+    async deleteWebhook(id) {
+      await request<unknown>("DELETE", `/webhook-subscriptions/${id}/`);
     },
   };
 }

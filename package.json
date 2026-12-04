@@ -19,7 +19,8 @@
     "db:try": "tsx db/try-availability.ts",
     "db:provision": "tsx db/provision.ts",
     "db:photo": "echo Usa: npx tsx db/attach-photo.ts <location|service|staff> <id> <archivo> --alt-es \"texto\" --alt-en \"texto\"",
-    "reminders": "tsx db/reminders.ts"
+    "reminders": "tsx db/reminders.ts",
+    "dev:cron": "tsx db/dev-cron.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1154.0",

@@ -199,6 +199,23 @@ describe("cliente de Koibox", () => {
     expect((await api.getAppointment(first.id))?.notas).toBe("Alérgica al látex");
   });
 
+  it("avisos (webhooks): darlos de alta (solo https), verlos y borrarlos", async () => {
+    const { api } = setup();
+    await expect(
+      api.createWebhook({ url: "http://inseguro.test/x", event: "CITA_CREATED", is_active: true, is_application_managed: true, managing_application: "Web" }),
+    ).rejects.toMatchObject({ code: "bad_request" });
+    const hook = await api.createWebhook({
+      url: "https://web.example.com/api/koibox/webhook/salon/abc",
+      event: "CITA_UPDATED",
+      is_active: true,
+      is_application_managed: true,
+      managing_application: "Web",
+    });
+    expect(await api.listWebhooks()).toMatchObject([{ id: hook.id, event: "CITA_UPDATED", is_application_managed: true }]);
+    await api.deleteWebhook(hook.id);
+    expect(await api.listWebhooks()).toEqual([]);
+  });
+
   it("una cita que no existe es null", async () => {
     const { api } = setup();
     expect(await api.getAppointment(12345)).toBeNull();

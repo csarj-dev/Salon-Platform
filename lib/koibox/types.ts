@@ -182,3 +182,22 @@ export function refText(ref: KoiboxRef | null | undefined): string | null {
   if (ref == null || typeof ref === "number") return null;
   return ref.text ?? ref.nombre ?? null;
 }
+
+// Avisos de Koibox (webhooks): POST /api/webhook-subscriptions/. Solo los de citas nos interesan.
+export type KoiboxWebhookEvent = "CITA_CREATED" | "CITA_UPDATED";
+export type KoiboxWebhook = {
+  id: number;
+  url: string;
+  event: string;
+  is_active: boolean;
+  is_application_managed?: boolean;
+  managing_application?: string | null;
+};
+export type KoiboxWebhookInput = {
+  url: string;
+  event: KoiboxWebhookEvent;
+  is_active: boolean;
+  // Gestionado por la app: el panel de Koibox no deja desactivarlo (solo la API)
+  is_application_managed: boolean;
+  managing_application: string;
+};

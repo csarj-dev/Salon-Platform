@@ -73,6 +73,7 @@ type Center = {
   clients: KoiboxClient[];
   appointments: StoredAppointment[];
   sales: (FakeSale & { id: number })[];
+  webhooks: { id: number; url: string; event: string; is_active: boolean; is_application_managed: boolean; managing_application: string }[];
   nextId: number;
   calls: number[]; // instantes de las últimas llamadas, para el límite
 };
@@ -131,6 +132,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       clients,
       appointments: [],
       sales: [],
+      webhooks: [],
       nextId: Math.max(maxId + 1, opts.firstId ?? 1),
       calls: [],
     });
@@ -372,6 +374,34 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         .sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`) || a.id - b.id)
         .map((a) => toKoibox(center, a));
       return page(url, items);
+    }
+
+    // Avisos (webhooks): como la API real, solo https y los eventos que existen
+    if (path === "/webhook-subscriptions/" && method === "GET") {
+      return json(200, { count: center.webhooks.length, next: null, previous: null, results: center.webhooks });
+    }
+    if (path === "/webhook-subscriptions/" && method === "POST") {
+      const input = (body ?? {}) as Record<string, unknown>;
+      const url = typeof input.url === "string" ? input.url : "";
+      if (!url.startsWith("https://")) return json(400, { url: ["Koibox solo admite webhooks con protocolo seguro."] });
+      const events = ["CITA_CREATED", "CITA_UPDATED", "VENTA_CREATED", "VENTA_UPDATED", "CLIENTE_CREATED", "CLIENTE_UPDATED"];
+      if (typeof input.event !== "string" || !events.includes(input.event)) return json(400, { event: ["Evento no válido."] });
+      const hook = {
+        id: center.nextId++,
+        url,
+        event: input.event,
+        is_active: input.is_active !== false,
+        is_application_managed: input.is_application_managed === true,
+        managing_application: typeof input.managing_application === "string" ? input.managing_application : "",
+      };
+      center.webhooks.push(hook);
+      return json(201, hook);
+    }
+    const hookMatch = /^\/webhook-subscriptions\/(\d+)\/$/.exec(path);
+    if (hookMatch && method === "DELETE") {
+      const before = center.webhooks.length;
+      center.webhooks = center.webhooks.filter((w) => w.id !== Number(hookMatch[1]));
+      return center.webhooks.length < before ? new Response(null, { status: 204 }) : json(404, { detail: "No encontrado." });
     }
 
     if (method === "GET" && path === "/ventas/") {

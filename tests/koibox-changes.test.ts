@@ -16,6 +16,7 @@ import { findPendingKoiboxWork, pushAppointmentToKoibox, type KoiboxApiFor } fro
 import {
   KOIBOX_CANCEL_REASON, checkKoiboxAppointment, findKoiboxChanges,
 } from "../lib/koibox-changes";
+import { handleKoiboxWebhook } from "../lib/koibox-webhook";
 import { salonConfigSchema } from "../lib/salon-config";
 
 // Recepción anula o cambia de hora en Koibox una cita que se reservó por la web: se lee y se aplica
@@ -327,5 +328,42 @@ describe("checkKoiboxAppointment (botón «Comprobar en Koibox»)", () => {
     const linked = await bookedInKoibox("12:00");
     await db.update(appointment).set({ status: "cancelled" }).where(eq(appointment.id, linked.id));
     expect(await checkKoiboxAppointment(linked.id, config, { apiFor, now: NOW })).toEqual({ ok: false, reason: "not_active" });
+  });
+});
+
+describe("handleKoiboxWebhook (aviso de Koibox)", () => {
+  it("siempre refresca la foto de la cuenta; una cita creada en Koibox no se toca", async () => {
+    const refreshed: string[] = [];
+    const created = await api.createAppointment({
+      titulo: "Laminado", fecha: MON, hora_inicio: "16:00:00", hora_fin: "17:00:00",
+      user: 11, cliente: 900, servicios: [501], estado: KOIBOX_STATUS.PENDING,
+    });
+    const r = await handleKoiboxWebhook("salon", created.id, config, { apiFor, now: NOW, refreshSnapshot: (a) => void refreshed.push(a) });
+    expect(r).toEqual({ kind: "not_ours", koiboxAppointmentId: created.id });
+    expect(refreshed).toEqual(["salon"]);
+    expect(await handleKoiboxWebhook("salon", null, config, { apiFor, now: NOW, refreshSnapshot: () => {} })).toEqual({ kind: "ignored" });
+  });
+
+  it("si es nuestra y la cambiaron de hora, la cambia aquí y avisa", async () => {
+    const { id, koiboxId } = await bookedInKoibox("10:00");
+    await api.updateAppointment(koiboxId, { hora_inicio: "13:00:00", hora_fin: "14:00:00" });
+    const notified: number[] = [];
+    const r = await handleKoiboxWebhook("salon", koiboxId, config, {
+      apiFor,
+      now: NOW,
+      refreshSnapshot: () => {},
+      onMoved: async (x) => void notified.push(x),
+    });
+    expect(r).toEqual({ kind: "checked", appointmentId: id, result: { ok: true, change: "moved" } });
+    expect((await row(id)).startsAt).toEqual(at("13:00"));
+    expect(notified).toEqual([id]);
+  });
+
+  it("si es nuestra y la anularon, la anula aquí", async () => {
+    const { id, koiboxId } = await bookedInKoibox("10:00");
+    await cancelInKoibox(koiboxId);
+    const r = await handleKoiboxWebhook("salon", koiboxId, config, { apiFor, now: NOW, refreshSnapshot: () => {} });
+    expect(r).toMatchObject({ kind: "checked", result: { ok: true, change: "cancelled" } });
+    expect((await row(id)).status).toBe("cancelled");
   });
 });
