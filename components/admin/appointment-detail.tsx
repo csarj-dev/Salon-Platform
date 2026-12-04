@@ -42,6 +42,7 @@ export type AppointmentDetailData = {
   cancelledInKoiboxAt?: Date | null;
   // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí
   movedInKoiboxAt?: Date | null;
+  movedInKoiboxChange?: string | null; // qué cambió allí: "time", "staff" o "both"
   // La marcaron en Koibox como realizada o «no vino» y lo leímos de allí
   statusFromKoiboxAt?: Date | null;
   validatedByName?: string | null;
@@ -244,7 +245,16 @@ export async function AppointmentDetail({
     const inKoibox = data.movedInKoiboxAt && data.movedInKoiboxAt.getTime() === data.rescheduledAt.getTime();
     lines.push(
       <p key="moved">
-        {inKoibox ? t("movedInKoibox", { date: fmt(data.rescheduledAt) }) : t("rescheduledAt", { date: fmt(data.rescheduledAt) })}
+        {inKoibox
+          ? t(
+              data.movedInKoiboxChange === "staff"
+                ? "movedInKoiboxStaff"
+                : data.movedInKoiboxChange === "both"
+                  ? "movedInKoiboxBoth"
+                  : "movedInKoibox",
+              { date: fmt(data.rescheduledAt) },
+            )
+          : t("rescheduledAt", { date: fmt(data.rescheduledAt) })}
       </p>,
     );
   }

@@ -427,7 +427,8 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
               step={DURATION_STEP_MIN}
               value={durationMin || ""}
               onChange={(e) => setCustomDuration(e.target.value === "" ? null : Number(e.target.value))}
-              className={cn(fieldClass, "pr-12 text-center font-semibold tabular-nums")}
+              // Sin las flechas del navegador (ya están − y +): en un panel estrecho se comían el número
+                className={cn(fieldClass, "min-w-20 pr-10 pl-2 text-center font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none")}
             />
             <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
               min

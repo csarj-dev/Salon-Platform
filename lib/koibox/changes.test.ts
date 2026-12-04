@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { koiboxMoveFor } from "./changes";
+import { koiboxMoveFor, koiboxMoveKind } from "./changes";
 
 const ZONE = "Atlantic/Canary";
 // Nuestra cita: lunes 2-nov de 10:00 a 11:00 con la profesional 5 (en Canarias, UTC+0 en noviembre)
@@ -45,5 +45,15 @@ describe("koiboxMoveFor", () => {
 
   it("horas imposibles: no se toca", () => {
     expect(koiboxMoveFor(row, inKoibox({ hora_inicio: "12:00:00", hora_fin: "11:00:00" }), ZONE, staffFor)).toBeNull();
+  });
+});
+
+describe("koiboxMoveKind", () => {
+  const at = (hhmm: string) => new Date(`2026-11-02T${hhmm}:00Z`);
+  it("solo la hora (o la duración), solo la profesional, o las dos cosas", () => {
+    expect(koiboxMoveKind(row, { startsAt: at("12:00"), endsAt: at("13:00"), staffId: 5 })).toBe("time");
+    expect(koiboxMoveKind(row, { startsAt: at("10:00"), endsAt: at("11:30"), staffId: 5 })).toBe("time");
+    expect(koiboxMoveKind(row, { startsAt: at("10:00"), endsAt: at("11:00"), staffId: 6 })).toBe("staff");
+    expect(koiboxMoveKind(row, { startsAt: at("12:00"), endsAt: at("13:00"), staffId: 6 })).toBe("both");
   });
 });

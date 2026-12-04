@@ -27,7 +27,7 @@ import { monthOfDay } from "@/lib/calendar";
 import { koiboxCardState } from "@/lib/koibox/card-state";
 import { writesToKoibox } from "@/lib/koibox-sync";
 import { AGENDA_STATUSES, BLOCK_STYLE, BLOCK_TONE, STRIPES, duration, isDay, navBase, positiveId } from "@/components/admin/agenda-ui";
-import { loadAgendaKoibox } from "@/lib/agenda-koibox";
+import { downAccountLabels, loadAgendaKoibox } from "@/lib/agenda-koibox";
 import { linkedKoiboxIds, previewKoiboxAppointment, type KoiboxAdoptPreview } from "@/lib/koibox-adopt";
 import { koiboxPanelApiFor } from "@/lib/koibox-sync";
 import { can } from "@/lib/permissions";
@@ -120,6 +120,10 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
     koibox: koiboxData,
   });
 
+  // Aviso si no responde la cuenta de alguna de las profesionales que se ven
+  const downLabels = downAccountLabels(config, koiboxDown, columns.map((c) => c.koiboxAccount));
+  const listOf = (items: string[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
+
   // ---- Citas creadas en Koibox (no enlazadas a ninguna nuestra): se pintan en gris ----
   const koiboxIdsByAccount = new Map<string, number[]>();
   for (const c of columns) {
@@ -146,7 +150,14 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
 
   // ---- La cita abierta en la ficha: los mismos datos que en la Lista ----
   const koibox = writesToKoibox(config);
-  const selectedRow = rows.find((r) => r.id === positiveId(sp.appt));
+  // La cita abierta suele estar en la agenda; si no (p. ej. se acaba de cancelar o caducó), se lee
+  // aparte: así la ficha sigue abierta y se ve cómo quedó
+  const apptId = positiveId(sp.appt);
+  const selectedRow =
+    rows.find((r) => r.id === apptId) ??
+    (apptId
+      ? (await listAppointments({ id: apptId, statuses: ["cancelled", "expired"], order: "asc", limit: 1 }))[0]
+      : undefined);
   const email = selectedRow
     ? ((await latestEmailByAppointment([selectedRow.id])).get(selectedRow.id) ?? null)
     : null;
@@ -434,9 +445,9 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
         {koiboxShifts && <li>{t("koiboxSource")}</li>}
       </ul>
 
-      {koiboxDown && (
+      {downLabels.length > 0 && (
         <p role="status" className="rounded-xl border-l-4 border-warning bg-warning/15 px-4 py-3 text-sm">
-          {t("koiboxDown")}
+          {t("koiboxDown", { accounts: listOf(downLabels) })}
         </p>
       )}
 

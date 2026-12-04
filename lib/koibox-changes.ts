@@ -14,7 +14,7 @@ import { db } from "../db";
 import { appointment, client, depositCredit, emailLog, payment, service, staff } from "../db/schema";
 import { isSlotConflict } from "./booking";
 import { koiboxApiFor, writesToKoibox, type KoiboxApiFor } from "./koibox-sync";
-import { koiboxMoveFor } from "./koibox/changes";
+import { koiboxMoveFor, koiboxMoveKind } from "./koibox/changes";
 import { finishedStatusFor, freesSlot } from "./koibox/statuses";
 import { refId, type KoiboxAppointment } from "./koibox/types";
 import type { SalonConfig } from "./salon-config";
@@ -117,7 +117,7 @@ export type MoveApplyResult = { ok: true; applied: boolean } | { ok: false; reas
 export async function applyKoiboxMove(
   appointmentId: number,
   koiboxAppointmentId: number,
-  from: { startsAt: Date },
+  from: { startsAt: Date; endsAt?: Date; staffId?: number },
   to: { startsAt: Date; endsAt: Date; staffId: number },
   now: Date = new Date(),
 ): Promise<MoveApplyResult> {
@@ -130,6 +130,7 @@ export async function applyKoiboxMove(
         staffId: to.staffId,
         rescheduledAt: now,
         movedInKoiboxAt: now,
+        movedInKoiboxChange: koiboxMoveKind(from, to),
         koiboxSyncedAt: now,
         koiboxError: null,
       })

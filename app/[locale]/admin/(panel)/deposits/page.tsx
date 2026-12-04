@@ -168,8 +168,9 @@ async function DepositsContent({ locale }: { locale: string }) {
             {toDecide.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b px-4 py-3 last:border-b-0">
                 <span className="min-w-0 flex-[1_1_14rem]">
+                  {/* Abre la ficha de esa cita (entre las de la clienta), donde se decide el depósito */}
                   <Link
-                    href={`/admin/appointments/list?client=${r.clientId}`}
+                    href={`/admin/appointments/list?client=${r.clientId}&open=${r.id}#cita-${r.id}`}
                     className="font-medium underline-offset-4 hover:underline"
                   >
                     {r.clientName}

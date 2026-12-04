@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import type { Interval } from "@/lib/availability";
 import { KoiboxUnavailableError, getBookingAvailability } from "@/lib/availability-source";
 import { loadAgendaWeek, type AgendaWeekRow } from "@/lib/agenda-db";
-import { loadAgendaKoibox } from "@/lib/agenda-koibox";
+import { downAccountLabels, loadAgendaKoibox } from "@/lib/agenda-koibox";
 import { daySummary, minutesOf, subtractIntervals, type DaySummary } from "@/lib/agenda-layout";
 import { listAppointments, listFilterOptions } from "@/lib/appointment-list";
 import { SERVICES_MAX } from "@/lib/booking-catalog";
@@ -119,6 +119,9 @@ async function MonthContent({ locale, searchParams }: { locale: string; searchPa
     withAppointments: [...new Set(appointments.map((a) => a.staffId))],
     koibox: koiboxData,
   });
+
+  // Aviso si no responde la cuenta de alguna de las profesionales que se ven
+  const downLabels = downAccountLabels(config, koiboxDown, agenda.rows.map((r) => r.koiboxAccount));
 
   // ---- Dónde caben los servicios elegidos (mismo cálculo que la reserva web) ----
   const fits = new Set<string>();
@@ -384,9 +387,9 @@ async function MonthContent({ locale, searchParams }: { locale: string; searchPa
         </div>
       </div>
 
-      {koiboxDown && (
+      {downLabels.length > 0 && (
         <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-          {t("koiboxDown")}
+          {t("koiboxDown", { accounts: new Intl.ListFormat(locale, { type: "conjunction" }).format(downLabels) })}
         </p>
       )}
 

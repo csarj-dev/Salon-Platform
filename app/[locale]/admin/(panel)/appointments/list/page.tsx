@@ -37,6 +37,7 @@ type SearchParams = {
   location?: string;
   client?: string;
   day?: string; // "today" | "week": los recuadros del resumen
+  open?: string; // nº de cita con la ficha ya abierta
 };
 
 type Props = {
@@ -141,6 +142,7 @@ async function AppointmentsContent({
   const staffId = positiveId(sp.staff);
   const locationId = positiveId(sp.location);
   const clientId = positiveId(sp.client);
+  const openId = positiveId(sp.open); // cita con la ficha ya abierta (enlace desde Depósitos)
   const day = sp.day === "today" || sp.day === "week" ? sp.day : undefined;
 
   const [config, t, tCard, tStatus, tK] = await Promise.all([
@@ -248,6 +250,8 @@ async function AppointmentsContent({
                     show: tCard("showDetail", { id: row.id }),
                     hide: tCard("hideDetail", { id: row.id }),
                   }}
+                  anchorId={`cita-${row.id}`}
+                  defaultOpen={row.id === openId}
                 >
                   <AppointmentDetail
                     data={row}

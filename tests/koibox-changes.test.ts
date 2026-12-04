@@ -265,6 +265,7 @@ describe("findKoiboxChanges · cambiadas de hora en Koibox", () => {
       staffId: ids.lucia,
       rescheduledAt: NOW,
       movedInKoiboxAt: NOW,
+      movedInKoiboxChange: "time",
       koiboxAppointmentId: koiboxId,
     });
     expect(notified).toEqual([id]);

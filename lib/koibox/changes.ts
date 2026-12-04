@@ -26,3 +26,16 @@ export function koiboxMoveFor(
     to.staffId === row.staffId;
   return same ? null : to;
 }
+
+// Qué cambió recepción en Koibox: la hora (o el día), la profesional o las dos cosas (para la ficha).
+// Sin la hora de fin o la profesional de antes, se cuenta solo lo que se sabe.
+export function koiboxMoveKind(
+  from: { startsAt: Date; endsAt?: Date; staffId?: number },
+  to: { startsAt: Date; endsAt: Date; staffId: number },
+): "time" | "staff" | "both" {
+  const time =
+    from.startsAt.getTime() !== to.startsAt.getTime() ||
+    (from.endsAt !== undefined && from.endsAt.getTime() !== to.endsAt.getTime());
+  const staff = from.staffId !== undefined && from.staffId !== to.staffId;
+  return time && staff ? "both" : staff ? "staff" : "time";
+}

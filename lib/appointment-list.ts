@@ -34,6 +34,7 @@ export type AppointmentListRow = {
   cancelledByName: string | null;
   cancelledInKoiboxAt: Date | null; // la anuló recepción en Koibox
   movedInKoiboxAt: Date | null; // la cambió de hora recepción en Koibox
+  movedInKoiboxChange: string | null; // qué cambió allí: "time", "staff" o "both"
   statusFromKoiboxAt: Date | null; // la marcó recepción en Koibox como realizada o «no vino»
   validatedByName: string | null;
   // Copia en Koibox (para el estado que se enseña en la tarjeta)
@@ -62,6 +63,8 @@ export type ListAppointmentsOptions = {
   locationId?: number;
   /** Todas las citas de una clienta */
   clientId?: number;
+  /** Solo esta cita */
+  id?: number;
 };
 
 // Sin tildes y en minúsculas, igual en la base de datos que aquí: «lucia» encuentra «Lucía»
@@ -104,6 +107,7 @@ export async function listAppointments(
   if (opts.staffId) conditions.push(eq(appointment.staffId, opts.staffId));
   if (opts.locationId) conditions.push(eq(appointment.locationId, opts.locationId));
   if (opts.clientId) conditions.push(eq(appointment.clientId, opts.clientId));
+  if (opts.id) conditions.push(eq(appointment.id, opts.id));
   conditions.push(searchCondition(opts.search));
 
   const rows = await db
@@ -132,6 +136,7 @@ export async function listAppointments(
       cancelledByName: canceller.name,
       cancelledInKoiboxAt: appointment.cancelledInKoiboxAt,
       movedInKoiboxAt: appointment.movedInKoiboxAt,
+      movedInKoiboxChange: appointment.movedInKoiboxChange,
       statusFromKoiboxAt: appointment.statusFromKoiboxAt,
       validatedByName: validator.name,
       koiboxAccount: appointment.koiboxAccount,

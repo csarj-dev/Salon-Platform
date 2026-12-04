@@ -1,0 +1,1 @@
+ALTER TABLE "appointment" ADD COLUMN "moved_in_koibox_change" text;

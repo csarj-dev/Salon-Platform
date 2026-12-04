@@ -14,15 +14,17 @@ type Props = {
   koibox: ReactNode | null; // punto + "Al día"; null si el salón no usa Koibox
   labels: { show: string; hide: string };
   children: ReactNode; // la ficha (AppointmentDetail), pintada en el servidor
+  anchorId?: string; // para enlazar a esta cita (#cita-57)
+  defaultOpen?: boolean; // con la ficha ya abierta (al llegar con ?open=57)
 };
 
 // Una cita en la tabla de Citas. La flecha despliega su ficha debajo.
 export function AppointmentRow(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(props.defaultOpen ?? false);
   const panelId = useId();
 
   return (
-    <li className={cn("border-b last:border-b-0", open && "bg-muted/40")}>
+    <li id={props.anchorId} className={cn("scroll-mt-4 border-b last:border-b-0", open && "bg-muted/40")}>
       <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 md:min-h-15 md:gap-x-0 md:py-0", props.grid)}>
         <span className="w-14 shrink-0 text-base font-semibold md:w-auto">{props.time}</span>
         <span className="flex min-w-0 flex-1 flex-col md:flex-none md:pr-3">

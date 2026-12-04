@@ -15,7 +15,7 @@ import { PanelSkeleton } from "@/components/admin/panel-skeleton";
 import { Link } from "@/i18n/navigation";
 import type { Interval } from "@/lib/availability";
 import { loadAgendaWeek, type AgendaWeekRow } from "@/lib/agenda-db";
-import { loadAgendaKoibox } from "@/lib/agenda-koibox";
+import { downAccountLabels, loadAgendaKoibox } from "@/lib/agenda-koibox";
 import { daySummary, openGaps, subtractIntervals, weekOf, type DaySummary } from "@/lib/agenda-layout";
 import { listAppointments, listFilterOptions, type AppointmentListRow } from "@/lib/appointment-list";
 import { chooseCollector } from "@/lib/collectors";
@@ -103,6 +103,9 @@ async function WeekContent({ locale, searchParams }: { locale: string; searchPar
     withAppointments: [...new Set(appointments.map((a) => a.staffId))],
     koibox: koiboxData,
   });
+
+  // Aviso si no responde la cuenta de alguna de las profesionales que se ven
+  const downLabels = downAccountLabels(config, koiboxDown, agenda.rows.map((r) => r.koiboxAccount));
 
   // El domingo solo sale si alguien trabaja o tiene citas ese día
   const localDate = (d: Date) => DateTime.fromJSDate(d, { zone }).toISODate()!;
@@ -642,9 +645,9 @@ async function WeekContent({ locale, searchParams }: { locale: string; searchPar
         </li>
         {koiboxShifts && <li>{t("koiboxSource")}</li>}
       </ul>
-      {koiboxDown && (
+      {downLabels.length > 0 && (
         <p role="status" className="rounded-xl border-l-4 border-warning bg-warning/15 px-4 py-3 text-sm">
-          {t("koiboxDown")}
+          {t("koiboxDown", { accounts: new Intl.ListFormat(locale, { type: "conjunction" }).format(downLabels) })}
         </p>
       )}
 
