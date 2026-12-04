@@ -139,7 +139,8 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
   }
 
   const failures: Failure[] = [];
-  const log: { method: string; path: string; search: string }[] = [];
+  // `body`: lo que se mandó (para comprobar qué campos lleva un PATCH)
+  const log: { method: string; path: string; search: string; body?: unknown }[] = [];
 
   function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
     return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -428,6 +429,8 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       if (method === "GET") return json(200, toKoibox(center, appointment));
       if (method === "PATCH") {
         const patch = (body ?? {}) as {
+          titulo?: string;
+          user?: number;
           fecha?: string;
           hora_inicio?: string;
           hora_fin?: string;
@@ -446,6 +449,18 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         if (toMinutes(end) <= toMinutes(start)) return json(400, { hora_fin: ["Debe ser posterior al inicio."] });
         const nextStatus = patch.estado;
         if (nextStatus !== undefined && !STATUS_LABEL[nextStatus]) return json(400, { estado: ["Estado no válido."] });
+        const userId = patch.user === undefined ? appointment.userId : Number(patch.user);
+        if (!center.seed.users.some((u) => u.id === userId)) return json(400, { user: ["Usuario no válido."] });
+        // Cambiarla de hora, de día o de profesional: como al crearla, no puede pisar otra cita
+        const where = { userId, date: patch.fecha ?? appointment.date, start, end };
+        const relocated =
+          where.userId !== appointment.userId ||
+          where.date !== appointment.date ||
+          where.start !== appointment.start ||
+          where.end !== appointment.end;
+        if (relocated && !freesSlot(nextStatus ?? appointment.status) && overlaps(center, where, appointment.id)) {
+          return json(400, { non_field_errors: ["La profesional ya tiene una cita a esa hora."] });
+        }
         // Reactivar una cita anulada no puede pisar otra
         if (
           nextStatus !== undefined &&
@@ -456,7 +471,8 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
           return json(400, { non_field_errors: ["La profesional ya tiene una cita a esa hora."] });
         }
         if (nextStatus !== undefined) appointment.status = nextStatus;
-        // Solo se usa para mandar las mismas horas: no se comprueba si pisa otra cita
+        if (patch.titulo !== undefined) appointment.title = patch.titulo;
+        appointment.userId = userId;
         if (patch.fecha !== undefined) appointment.date = patch.fecha;
         appointment.start = start;
         appointment.end = end;
@@ -472,7 +488,8 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
   const fakeFetch = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
     const method = (init.method ?? "GET").toUpperCase();
-    log.push({ method, path: url.pathname, search: url.search });
+    const sent = typeof init.body === "string" && init.body ? JSON.parse(init.body) : undefined;
+    log.push({ method, path: url.pathname, search: url.search, ...(sent !== undefined ? { body: sent } : {}) });
 
     const key = new Headers(init.headers).get("X-Koibox-Key");
     if (!key) {
@@ -489,8 +506,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
     const failure = failures.shift();
     if (failure) return json(failure.status, failure.body ?? { detail: "Fallo simulado" }, failure.headers);
 
-    const body = typeof init.body === "string" && init.body ? JSON.parse(init.body) : undefined;
-    return handle(method, url, body, center);
+    return handle(method, url, sent, center);
   };
 
   return {

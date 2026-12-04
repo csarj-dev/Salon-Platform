@@ -1,0 +1,1 @@
+ALTER TABLE "appointment" ADD COLUMN "status_from_koibox_at" timestamp with time zone;

@@ -34,6 +34,7 @@ export type AppointmentListRow = {
   cancelledByName: string | null;
   cancelledInKoiboxAt: Date | null; // la anuló recepción en Koibox
   movedInKoiboxAt: Date | null; // la cambió de hora recepción en Koibox
+  statusFromKoiboxAt: Date | null; // la marcó recepción en Koibox como realizada o «no vino»
   validatedByName: string | null;
   // Copia en Koibox (para el estado que se enseña en la tarjeta)
   koiboxAccount: string | null;
@@ -131,6 +132,7 @@ export async function listAppointments(
       cancelledByName: canceller.name,
       cancelledInKoiboxAt: appointment.cancelledInKoiboxAt,
       movedInKoiboxAt: appointment.movedInKoiboxAt,
+      statusFromKoiboxAt: appointment.statusFromKoiboxAt,
       validatedByName: validator.name,
       koiboxAccount: appointment.koiboxAccount,
       koiboxAppointmentId: appointment.koiboxAppointmentId,

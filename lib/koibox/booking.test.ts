@@ -165,13 +165,19 @@ describe("koiboxPatchFor", () => {
     expect(koiboxPatchFor({ kind: "deposit_paid" }, inKoibox(), payments, TAGS)).toEqual(patch);
   });
 
-  it("devuelto: quita la etiqueta de la web; si ya está anulada, solo apunta la nota", () => {
+  it("devuelto: quita la etiqueta de la web y apunta la nota, también si ya está anulada", () => {
     const refunded = { lines: ["Depósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678"], tag: "remove" as const };
     expect(koiboxPatchFor({ kind: "payments" }, inKoibox(), refunded, TAGS)).toEqual({
       tags: [700],
       observaciones: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678",
     });
     const cancelled = inKoibox({ estado: KOIBOX_STATUS.CANCELLED });
+    // Anulada en Koibox y devuelto después: fuera la etiqueta (si no, recepción vería «depósito pagado»)
+    expect(koiboxPatchFor({ kind: "payments" }, cancelled, refunded, TAGS)).toEqual({
+      tags: [700],
+      observaciones: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678",
+    });
+    // Sin los ids de las etiquetas en la cuenta, solo la nota
     expect(koiboxPatchFor({ kind: "payments" }, cancelled, refunded)).toEqual({
       observaciones: "Reserva web #42\nClienta: Laura Gómez\nDepósito 15,00 € devuelto a la tarjeta el 20/11/2026 · pedido 1234ABCD5678",
     });

@@ -36,6 +36,7 @@ export async function GET(request: Request) {
         checked: c.checked,
         cancelled: c.cancelled.map((f) => f.id),
         moved: c.moved.map((f) => f.id),
+        finished: c.finished.map((f) => f.id),
         failed: c.failed.length,
       };
     } catch (error) {

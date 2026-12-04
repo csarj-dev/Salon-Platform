@@ -14,21 +14,22 @@ import {
   type RateLimiter,
 } from "./limits";
 import { phoneVariants, splitName, splitPhone } from "./phone";
-import type {
-  KoiboxAppointment,
-  KoiboxAppointmentInput,
-  KoiboxAppointmentPatch,
-  KoiboxAvailableTime,
-  KoiboxClient,
-  KoiboxClientInput,
-  KoiboxKeyInfo,
-  KoiboxPage,
-  KoiboxSale,
-  KoiboxService,
-  KoiboxBlock,
-  KoiboxSchedule,
-  KoiboxWebhook,
-  KoiboxWebhookInput,
+import {
+  refId,
+  type KoiboxAppointment,
+  type KoiboxAppointmentInput,
+  type KoiboxAppointmentPatch,
+  type KoiboxAvailableTime,
+  type KoiboxClient,
+  type KoiboxClientInput,
+  type KoiboxKeyInfo,
+  type KoiboxPage,
+  type KoiboxSale,
+  type KoiboxService,
+  type KoiboxBlock,
+  type KoiboxSchedule,
+  type KoiboxWebhook,
+  type KoiboxWebhookInput,
 } from "./types";
 
 export const KOIBOX_BASE_URL = "https://api.koibox.cloud/api";
@@ -220,12 +221,13 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
 
     // Koibox no acepta un PATCH sin la hora de fin («La hora de fin es obligatoria en citas sin
     // servicios combinados»), aunque solo cambie el estado o las observaciones. Si no viene, se lee la cita
-    // y se mandan su fecha y sus horas tal como están (no cambian).
+    // y se mandan su fecha, sus horas, su título y su profesional tal como están (no cambian). Título y
+    // profesional hoy no los exige, pero su documentación los marca como obligatorios.
     async updateAppointment(id, patch) {
       let body = patch;
       if (patch.hora_fin === undefined) {
         const current = await request<KoiboxAppointment>("GET", `/agenda/${id}/`);
-        body = { ...timesOf(current), ...patch };
+        body = { ...requiredOf(current), ...patch };
       }
       return request<KoiboxAppointment>("PATCH", `/agenda/${id}/`, undefined, body);
     },
@@ -304,7 +306,16 @@ export async function findOrCreateClient(
   return { client, created: true };
 }
 
-// Fecha y horas de una cita tal como están en Koibox (para un PATCH que no las cambia)
-function timesOf(a: KoiboxAppointment): Pick<KoiboxAppointmentPatch, "fecha" | "hora_inicio" | "hora_fin"> {
-  return { fecha: a.fecha, hora_inicio: a.hora_inicio, ...(a.hora_fin ? { hora_fin: a.hora_fin } : {}) };
+// Lo que Koibox pide en un PATCH (fecha, horas, título y profesional), tal como está en la cita
+function requiredOf(
+  a: KoiboxAppointment,
+): Pick<KoiboxAppointmentPatch, "fecha" | "hora_inicio" | "hora_fin" | "titulo" | "user"> {
+  const user = refId(a.user);
+  return {
+    fecha: a.fecha,
+    hora_inicio: a.hora_inicio,
+    ...(a.hora_fin ? { hora_fin: a.hora_fin } : {}),
+    ...(a.titulo ? { titulo: a.titulo } : {}),
+    ...(user !== null ? { user } : {}),
+  };
 }

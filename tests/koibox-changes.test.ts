@@ -203,13 +203,16 @@ describe("findKoiboxChanges · anuladas en Koibox", () => {
     expect((await row(moving.id)).status).toBe("booked");
   });
 
-  it("no mira las que ya terminaron", async () => {
+  it("una que ya terminó no se anula ni se mueve (solo se mira si vino)", async () => {
     const past = await bookedInKoibox("10:00");
     await cancelInKoibox(past.koiboxId);
     const later = new Date(`${MON}T11:30:00Z`); // la de las 10:00 terminó a las 11:00
     const r = await findKoiboxChanges(config, { apiFor, now: later, apply: true });
-    expect(r).toMatchObject({ checked: 0, cancelled: [], moved: [] });
+    expect(r).toMatchObject({ checked: 1, cancelled: [], moved: [], finished: [] });
     expect((await row(past.id)).status).toBe("booked");
+    // Pasados dos días, ni se mira
+    const muchLater = new Date("2026-11-05T12:00:00Z");
+    expect(await findKoiboxChanges(config, { apiFor, now: muchLater, apply: true })).toMatchObject({ checked: 0 });
   });
 
   it("si no se puede leer una cuenta, lo cuenta y no cambia nada", async () => {
@@ -291,6 +294,34 @@ describe("findKoiboxChanges · cambiadas de hora en Koibox", () => {
   });
 });
 
+describe("findKoiboxChanges · realizadas y «no vino» en Koibox", () => {
+  it("«perdida» en Koibox: «no vino» aquí, sin correo y sin tocar el dinero", async () => {
+    const { id, koiboxId } = await bookedInKoibox("10:00");
+    await cancelInKoibox(koiboxId, KOIBOX_STATUS.NO_SHOW); // recepción la marca al acabar el día
+    const later = new Date(`${MON}T19:00:00Z`);
+    const notified: number[] = [];
+
+    const dry = await findKoiboxChanges(config, { apiFor, now: later });
+    expect(dry.finished).toMatchObject([{ id, status: "no_show" }]);
+    expect((await row(id)).status).toBe("booked");
+
+    const r = await findKoiboxChanges(config, { apiFor, now: later, apply: true, onMoved: async (x) => void notified.push(x) });
+    expect(r).toMatchObject({ cancelled: [], moved: [], failed: [], finished: [{ id, status: "no_show" }] });
+    expect(await row(id)).toMatchObject({ status: "no_show", statusFromKoiboxAt: later, koiboxSyncedAt: later });
+    expect(notified).toEqual([]);
+    // Repetir no hace nada
+    expect((await findKoiboxChanges(config, { apiFor, now: later, apply: true })).finished).toEqual([]);
+  });
+
+  it("«realizada» en Koibox: realizada aquí", async () => {
+    const { id, koiboxId } = await bookedInKoibox("10:00");
+    await cancelInKoibox(koiboxId, KOIBOX_STATUS.COMPLETED);
+    const r = await findKoiboxChanges(config, { apiFor, now: new Date(`${MON}T12:00:00Z`), apply: true });
+    expect(r.finished).toMatchObject([{ id, status: "completed" }]);
+    expect((await row(id)).status).toBe("completed");
+  });
+});
+
 describe("checkKoiboxAppointment (botón «Comprobar en Koibox»)", () => {
   it("en pie en Koibox: no cambia nada", async () => {
     const { id } = await bookedInKoibox("10:00");
@@ -320,6 +351,14 @@ describe("checkKoiboxAppointment (botón «Comprobar en Koibox»)", () => {
     expect(r).toEqual({ ok: true, change: "moved" });
     expect((await row(id)).startsAt).toEqual(at("12:00"));
     expect(notified).toEqual([id]);
+  });
+
+  it("ya pasada y marcada en Koibox como «perdida»: «no vino» aquí", async () => {
+    const { id, koiboxId } = await bookedInKoibox("10:00");
+    await cancelInKoibox(koiboxId, KOIBOX_STATUS.NO_SHOW);
+    const later = new Date(`${MON}T12:00:00Z`);
+    expect(await checkKoiboxAppointment(id, config, { apiFor, now: later })).toEqual({ ok: true, change: "no_show" });
+    expect(await row(id)).toMatchObject({ status: "no_show", statusFromKoiboxAt: later });
   });
 
   it("sin enlazar, o ya no en pie: lo dice", async () => {

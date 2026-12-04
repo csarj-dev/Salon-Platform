@@ -346,6 +346,8 @@
       "depositTermsAccepted": "Aceptó que el depósito no se devuelve el {date}",
       "rescheduledAt": "Cambiada de hora el {date}",
       "movedInKoibox": "Cambiada de hora en Koibox (lo vimos el {date})",
+      "noShowInKoibox": "Marcada como «no vino» en Koibox (lo vimos el {date})",
+      "completedInKoibox": "Marcada como realizada en Koibox (lo vimos el {date})",
       "cancelledBy": "Cancelada por {name} el {date}",
       "cancelledNoAuthor": "Cancelada el {date} (por la clienta o sin registro)",
       "cancelledInKoibox": "Anulada en Koibox (lo vimos el {date})",
@@ -402,6 +404,8 @@
         "checkStill": "Sigue en pie en Koibox.",
         "checkCancelled": "Estaba anulada en Koibox: la hemos anulado aquí también.",
         "checkMoved": "La habían cambiado en Koibox: la hemos cambiado aquí también y le avisamos por correo.",
+        "checkNoShow": "En Koibox está marcada como «no vino»: la hemos marcado igual aquí.",
+        "checkCompleted": "En Koibox está marcada como realizada: la hemos marcado igual aquí.",
         "nothing": "No había nada pendiente.",
         "errors": {
           "invalid": "Los datos no son válidos. Recarga la página.",

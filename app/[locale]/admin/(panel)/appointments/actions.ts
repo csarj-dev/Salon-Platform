@@ -11,7 +11,7 @@ import { freeGapsFor } from "@/lib/agenda-gaps";
 import { resendKind } from "@/lib/email/resend-kind";
 import { cancelAppointment, toChangeOptions } from "@/lib/appointment-changes";
 import { keepDepositAtTill, toSavedDepositOptions } from "@/lib/deposit-credits";
-import { checkKoiboxAppointment } from "@/lib/koibox-changes";
+import { checkKoiboxAppointment, type KoiboxCheckChange } from "@/lib/koibox-changes";
 import { adoptKoiboxAppointment } from "@/lib/koibox-adopt";
 import { KoiboxError } from "@/lib/koibox/limits";
 import { markDepositPaid } from "@/lib/deposit-db";
@@ -246,12 +246,13 @@ export async function retryKoiboxAction(appointmentId: number): Promise<KoiboxRe
 }
 
 export type KoiboxCheckActionResult =
-  | { ok: true; change: "cancelled" | "moved" | null }
+  | { ok: true; change: KoiboxCheckChange }
   | { ok: false; error: "invalid" | "disabled" | "notFound" | "notLinked" | "notActive" | "slotTaken" | "server" }
   | { ok: false; error: "checkFailed"; message: string };
 
 // «Comprobar en Koibox»: si recepción la anuló (o la borró) allí, se anula aquí y el hueco vuelve a
-// la web; si la cambió de hora o de profesional, se cambia aquí y se avisa a la clienta.
+// la web; si la cambió de hora o de profesional, se cambia aquí y se avisa a la clienta; si la marcó
+// como realizada o «no vino», igual aquí (sin correo).
 // Lo mismo que hace el cron cada 15 minutos, para no esperarlo. El dinero no se toca.
 export async function checkKoiboxAction(appointmentId: number): Promise<KoiboxCheckActionResult> {
   const locale = await getLocale();

@@ -117,9 +117,10 @@ export function koiboxPatchFor(
       // «Depósito pagado» pone su etiqueta aunque no haya datos de los pagos (validado a mano)
       const tag = payments?.tag ?? (change.kind === "deposit_paid" ? WEB_TAG.DEPOSIT_PAID : null);
       const patch: KoiboxAppointmentPatch = {};
-      // Una cita anulada en Koibox no cambia de etiqueta (salvo la de depósito guardado), pero sí
-      // apunta lo que pase con el dinero
-      if ((!alreadyFree || tag === WEB_TAG.DEPOSIT_SAVED) && tag) {
+      // Una cita anulada en Koibox no cambia de etiqueta, pero sí apunta lo que pase con el dinero.
+      // Salvo dos: la de depósito guardado, y quitarla si se devolvió todo (si no, recepción vería
+      // «depósito pagado» en una cita con el dinero ya devuelto)
+      if (tag && (!alreadyFree || tag === WEB_TAG.DEPOSIT_SAVED || tag === "remove")) {
         const next = tag === "remove" ? withoutWebTag(current.tags, tagIds) : withWebTag(current.tags, tag, tagIds);
         if (next && !sameTags(current.tags, next)) patch.tags = next;
       }

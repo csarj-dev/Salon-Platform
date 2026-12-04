@@ -27,6 +27,13 @@ export function freesSlot(status: number | null): boolean {
   return status !== null && FREES_SLOT.has(status);
 }
 
+// Estados de Koibox que cierran una cita: «realizada» y «perdida» (no vino). null = ninguno de los dos
+export function finishedStatusFor(status: number | null): "completed" | "no_show" | null {
+  if (status === KOIBOX_STATUS.COMPLETED) return "completed";
+  if (status === KOIBOX_STATUS.NO_SHOW) return "no_show";
+  return null;
+}
+
 // Etiquetas que pone la web en la cita de Koibox, para que recepción vea de un vistazo
 // cómo está el pago. Una cita lleva como mucho una de estas a la vez.
 // Es el nombre con el que se crean en Koibox (lo que ve recepción), por eso va en español.

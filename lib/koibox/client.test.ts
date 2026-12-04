@@ -160,10 +160,19 @@ describe("cliente de Koibox", () => {
       non_field_errors: ["La hora de fin es obligatoria en citas sin servicios combinados"],
     });
 
-    // Con el cliente: lee la cita (GET) y manda el PATCH con su fecha y sus horas
+    // Con el cliente: lee la cita (GET) y manda el PATCH con su fecha, sus horas, su título y su
+    // profesional (estos dos los marca obligatorios su documentación)
     const before = fake.calls.length;
     const updated = await api.updateAppointment(created.id, { estado: KOIBOX_STATUS.CANCELLED });
     expect(fake.calls.slice(before).map((c) => c.method)).toEqual(["GET", "PATCH"]);
+    expect(fake.calls.at(-1)?.body).toEqual({
+      fecha: "2026-11-05",
+      hora_inicio: "10:30:00",
+      hora_fin: "11:30:00",
+      titulo: created.titulo,
+      user: refId(created.user),
+      estado: KOIBOX_STATUS.CANCELLED,
+    });
     expect(refId(updated.estado)).toBe(KOIBOX_STATUS.CANCELLED);
     expect(updated).toMatchObject({ fecha: "2026-11-05", hora_inicio: "10:30:00", hora_fin: "11:30:00" });
 
@@ -176,6 +185,17 @@ describe("cliente de Koibox", () => {
       observaciones: "Reserva web #1",
     });
     expect(fake.calls.slice(again).map((c) => c.method)).toEqual(["PATCH"]);
+  });
+
+  it("PATCH de fecha, horas o profesional (mover la cita): no puede pisar otra", async () => {
+    const { api } = setup();
+    const first = await api.createAppointment(booking);
+    await api.createAppointment({ ...booking, hora_inicio: "12:00:00", hora_fin: "13:00:00" });
+    await expect(
+      api.updateAppointment(first.id, { fecha: "2026-11-05", hora_inicio: "12:30:00", hora_fin: "13:30:00" }),
+    ).rejects.toMatchObject({ code: "bad_request", status: 400 });
+    const moved = await api.updateAppointment(first.id, { fecha: "2026-11-05", hora_inicio: "14:00:00", hora_fin: "15:00:00" });
+    expect(moved).toMatchObject({ id: first.id, hora_inicio: "14:00:00", hora_fin: "15:00:00" });
   });
 
   it("como la API real: `notas` son de la clienta (las comparten sus citas); `observaciones`, de cada cita", async () => {

@@ -5,6 +5,9 @@
 //   depósito pagado, el equipo decide en el panel) y no se manda correo.
 // - Cambiada de hora allí: se cambia aquí (la hora vieja se libera en la web, el recordatorio sale
 //   con la hora buena) y se le manda a la clienta «Tu cita ha cambiado» (decisión del 1-dic).
+// - Marcada allí como «realizada» o «perdida» (no vino): se marca aquí igual. Sin correo y sin tocar
+//   el dinero. Se mira también en las que terminaron hace poco (FINISHED_LOOKBACK_MS), que es cuando
+//   recepción lo marca; en esas no se aplica nada más (ni anulaciones ni cambios de hora).
 import { and, desc, eq, gt, inArray, isNotNull, isNull, notExists } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { db } from "../db";
@@ -12,12 +15,15 @@ import { appointment, client, depositCredit, emailLog, payment, service, staff }
 import { isSlotConflict } from "./booking";
 import { koiboxApiFor, writesToKoibox, type KoiboxApiFor } from "./koibox-sync";
 import { koiboxMoveFor } from "./koibox/changes";
-import { freesSlot } from "./koibox/statuses";
+import { finishedStatusFor, freesSlot } from "./koibox/statuses";
 import { refId, type KoiboxAppointment } from "./koibox/types";
 import type { SalonConfig } from "./salon-config";
 
 // Motivo que queda en la cita (el panel lo enseña como «Anulada en Koibox»)
 export const KOIBOX_CANCEL_REASON = "Anulada en Koibox";
+
+// Hasta cuánto después de terminar se mira si en Koibox la marcaron como realizada o «no vino»
+export const FINISHED_LOOKBACK_MS = 2 * 86_400_000;
 
 // Nuestra cita, como se compara con la de Koibox
 type LinkedRow = {
@@ -40,10 +46,13 @@ export type KoiboxChange = {
 
 export type KoiboxMove = KoiboxChange & { to: { startsAt: Date; endsAt: Date; staffId: number } };
 
+export type KoiboxFinish = KoiboxChange & { status: "completed" | "no_show" };
+
 export type KoiboxChangesSummary = {
-  checked: number; // citas futuras enlazadas que se miraron
+  checked: number; // citas enlazadas que se miraron (las que no han terminado y las recién terminadas)
   cancelled: KoiboxChange[]; // anuladas (o borradas) en Koibox
   moved: KoiboxMove[]; // cambiadas de hora o de profesional en Koibox
+  finished: KoiboxFinish[]; // marcadas en Koibox como realizadas o «no vino»
   // cuentas que no se pudieron leer, o cambios que no se pudieron aplicar (p. ej. la hora nueva
   // choca aquí con otra cita)
   failed: { account: string; id?: number; message: string }[];
@@ -68,6 +77,27 @@ export async function applyKoiboxCancellation(
       koiboxSyncedAt: now,
       koiboxError: null,
     })
+    .where(
+      and(
+        eq(appointment.id, appointmentId),
+        inArray(appointment.status, ["booked", "pending_deposit"]),
+        eq(appointment.koiboxAppointmentId, koiboxAppointmentId),
+      ),
+    )
+    .returning({ id: appointment.id });
+  return updated.length > 0;
+}
+
+// La marcaron en Koibox como realizada o «perdida» (no vino): igual aquí. Mismas condiciones que al anular.
+export async function applyKoiboxFinish(
+  appointmentId: number,
+  koiboxAppointmentId: number,
+  status: "completed" | "no_show",
+  now: Date = new Date(),
+): Promise<boolean> {
+  const updated = await db
+    .update(appointment)
+    .set({ status, statusFromKoiboxAt: now, koiboxSyncedAt: now, koiboxError: null })
     .where(
       and(
         eq(appointment.id, appointmentId),
@@ -150,9 +180,18 @@ async function reconcile(
   summary: KoiboxChangesSummary,
   opts: Opts,
   now: Date,
-): Promise<"cancelled" | "moved" | null> {
+): Promise<KoiboxCheckChange> {
   const koiboxId = row.koiboxAppointmentId!;
   const base: KoiboxChange = { id: row.id, account, koiboxAppointmentId: koiboxId, startsAt: row.startsAt, clientName: row.clientName };
+
+  const finished = current ? finishedStatusFor(refId(current.estado ?? null)) : null;
+  if (finished) {
+    if (opts.apply && !(await applyKoiboxFinish(row.id, koiboxId, finished, now))) return null;
+    summary.finished.push({ ...base, status: finished });
+    return finished;
+  }
+  // Ya terminó: solo interesa si vino o no (arriba). Lo demás (anularla, moverla) ya no se aplica
+  if (row.endsAt.getTime() <= now.getTime()) return null;
 
   if (!current || freesSlot(refId(current.estado ?? null))) {
     if (opts.apply && !(await applyKoiboxCancellation(row.id, koiboxId, now))) return null;
@@ -185,14 +224,14 @@ const linkedColumns = {
   clientName: appointment.clientName,
 };
 
-// Mira en Koibox las citas que aún no han terminado y están enlazadas, y aplica (si `apply`) lo que
-// recepción cambió allí: anuladas (anulada, anulada por el usuario, eliminada, o borrada del todo) y
-// cambiadas de hora o de profesional. Las que se cambian de hora aquí en este momento
-// (koibox_previous_id) se dejan para la próxima vez.
+// Mira en Koibox las citas enlazadas que aún no han terminado (o terminaron hace poco), y aplica (si
+// `apply`) lo que recepción cambió allí: anuladas (anulada, anulada por el usuario, eliminada, o
+// borrada del todo), cambiadas de hora o de profesional, y realizadas o «no vino». Las que se cambian
+// de hora aquí en este momento (koibox_previous_id) se dejan para la próxima vez.
 // Lee las citas de cada cuenta entre el primer y el último día (páginas de 50); las que no salen
 // (movidas a otro día fuera de ese tramo, o borradas) se leen una a una.
 export async function findKoiboxChanges(config: SalonConfig, opts: Opts = {}): Promise<KoiboxChangesSummary> {
-  const summary: KoiboxChangesSummary = { checked: 0, cancelled: [], moved: [], failed: [] };
+  const summary: KoiboxChangesSummary = { checked: 0, cancelled: [], moved: [], finished: [], failed: [] };
   if (!writesToKoibox(config)) return summary;
   const apiFor = opts.apiFor ?? koiboxApiFor(config);
   const now = opts.now ?? new Date();
@@ -206,7 +245,7 @@ export async function findKoiboxChanges(config: SalonConfig, opts: Opts = {}): P
         isNotNull(appointment.koiboxAccount),
         isNotNull(appointment.koiboxAppointmentId),
         isNull(appointment.koiboxPreviousId),
-        gt(appointment.endsAt, now),
+        gt(appointment.endsAt, new Date(now.getTime() - FINISHED_LOOKBACK_MS)),
       ),
     );
   summary.checked = rows.length;
@@ -247,8 +286,11 @@ export async function findKoiboxChanges(config: SalonConfig, opts: Opts = {}): P
   return summary;
 }
 
+// Lo que se encontró en Koibox (null: igual que aquí)
+export type KoiboxCheckChange = "cancelled" | "moved" | "completed" | "no_show" | null;
+
 export type KoiboxCheckResult =
-  | { ok: true; change: "cancelled" | "moved" | null } // null: igual que en Koibox
+  | { ok: true; change: KoiboxCheckChange }
   | { ok: false; reason: "not_found" | "not_linked" | "not_active" | "koibox" | "slot_taken"; message?: string };
 
 // Lo mismo para una sola cita (botón «Comprobar en Koibox» del panel)
@@ -267,7 +309,7 @@ export async function checkKoiboxAppointment(
     return { ok: false, reason: "not_active" };
   }
 
-  const summary: KoiboxChangesSummary = { checked: 1, cancelled: [], moved: [], failed: [] };
+  const summary: KoiboxChangesSummary = { checked: 1, cancelled: [], moved: [], finished: [], failed: [] };
   try {
     const apiFor = opts.apiFor ?? koiboxApiFor(config);
     const current = await apiFor(row.account).getAppointment(row.koiboxAppointmentId);

@@ -10,7 +10,7 @@ import {
 import type { SnapshotLoader } from "../lib/availability-koibox";
 import { createKoiboxClient, type KoiboxApi } from "../lib/koibox/client";
 import { createFakeKoibox, type FakeKoibox } from "../lib/koibox/fake";
-import { RateLimiter } from "../lib/koibox/limits";
+import { KoiboxError, RateLimiter } from "../lib/koibox/limits";
 import { loadKoiboxSnapshot } from "../lib/koibox/snapshot";
 import { KOIBOX_STATUS } from "../lib/koibox/statuses";
 import { refId } from "../lib/koibox/types";
@@ -223,6 +223,59 @@ describe("moveStaffAppointment", () => {
   it("sin cambios no hace nada", async () => {
     const id = await booked([ids.lam], "10:00", 60);
     expect(await move(id, { startsAt: at("10:00") })).toEqual({ ok: false, reason: "no_change" });
+  });
+});
+
+describe("moveStaffAppointment · citas creadas en Koibox (adoptadas)", () => {
+  // Como si recepción la hubiera creado en Koibox y se adoptara en el panel
+  async function adopted(hhmm: string) {
+    const id = await booked([ids.lam], hhmm, 60);
+    const koiboxId = (await row(id)).koiboxAppointmentId!;
+    await apis.salon.updateAppointment(koiboxId, { observaciones: "(1) - Laminado de cejas" });
+    await db.update(appointment).set({ source: "koibox" }).where(eq(appointment.id, id));
+    return { id, koiboxId };
+  }
+
+  it("se cambia esa misma cita en Koibox: sin crear otra y sin tocar lo que apuntó recepción", async () => {
+    const { id, koiboxId } = await adopted("10:00");
+    expect(await move(id, { startsAt: at("12:00"), durationMin: 90 })).toEqual({ ok: true, koibox: "synced" });
+    expect(await row(id)).toMatchObject({
+      startsAt: at("12:00"),
+      endsAt: at("13:30"),
+      koiboxAppointmentId: koiboxId,
+      koiboxPreviousId: null,
+      rescheduledAt: NOW,
+    });
+    const all = await apis.salon.listAppointments({ from: MON, to: MON });
+    expect(all.map((a) => [a.id, a.hora_inicio, a.hora_fin, refId(a.estado)])).toEqual([
+      [koiboxId, "12:00:00", "13:30:00", KOIBOX_STATUS.PENDING],
+    ]);
+    expect(all[0].observaciones).toBe("(1) - Laminado de cejas");
+  });
+
+  it("si Koibox no acepta el cambio, se queda como estaba aquí", async () => {
+    const { id, koiboxId } = await adopted("10:00");
+    const refusing: KoiboxApiFor = (account) => ({
+      ...apis[account],
+      updateAppointment: async () => {
+        throw new KoiboxError("bad_request", "Koibox dice que no", { status: 400 });
+      },
+    });
+    const r = await moveStaffAppointment(id, { staffId: ids.lucia, durationMin: 60, startsAt: at("12:00") }, config, {
+      now: NOW,
+      apiFor: refusing,
+      loadFresh,
+    });
+    expect(r).toEqual({ ok: false, reason: "koibox_unavailable" });
+    expect(await row(id)).toMatchObject({ startsAt: at("10:00"), endsAt: at("11:00"), koiboxAppointmentId: koiboxId });
+    expect((await activeIn("salon")).map((a) => a.hora_inicio)).toEqual(["10:00:00"]);
+  });
+
+  it("a otra cuenta de Koibox: como las de la web (se crea allí y se anula aquí)", async () => {
+    const { id, koiboxId } = await adopted("10:00");
+    expect(await move(id, { startsAt: at("12:00"), staffId: ids.amanda })).toEqual({ ok: true, koibox: "synced" });
+    expect(await row(id)).toMatchObject({ koiboxAccount: "amanda", staffId: ids.amanda });
+    expect(refId((await apis.salon.getAppointment(koiboxId))!.estado)).toBe(KOIBOX_STATUS.CANCELLED);
   });
 });
 

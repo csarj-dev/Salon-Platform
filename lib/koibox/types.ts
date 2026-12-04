@@ -110,9 +110,13 @@ export type KoiboxAppointmentInput = {
   tags?: number[]; // ids de las etiquetas
 };
 
-// PATCH /api/agenda/{id}/ (Koibox confirmó por correo que existe aunque no salga en la web)
+// PATCH /api/agenda/{id}/ («Actualizar una cita» en su documentación; Koibox confirmó el 4-dic que es la
+// forma correcta de modificar y anular citas)
 // Koibox pide siempre la hora de fin (el cliente la completa leyendo la cita si no viene).
 export type KoiboxAppointmentPatch = {
+  // Koibox marca título y profesional como obligatorios: el cliente manda los que ya tiene la cita
+  titulo?: string;
+  user?: number; // id de la profesional (cambiarla mueve la cita a su agenda)
   fecha?: string;
   hora_inicio?: string;
   hora_fin?: string;

@@ -42,6 +42,8 @@ export type AppointmentDetailData = {
   cancelledInKoiboxAt?: Date | null;
   // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí
   movedInKoiboxAt?: Date | null;
+  // La marcaron en Koibox como realizada o «no vino» y lo leímos de allí
+  statusFromKoiboxAt?: Date | null;
   validatedByName?: string | null;
   depositTermsAcceptedAt?: Date | null; // casilla «el depósito no se devuelve» (reserva web)
   rescheduledAt?: Date | null;
@@ -78,6 +80,8 @@ type Props = {
 };
 
 const URGENT_MS = 3 * 3_600_000;
+// «Comprobar en Koibox» también en las recién pasadas (como FINISHED_LOOKBACK_MS de lib/koibox-changes.ts)
+const CHECK_PAST_MS = 2 * 86_400_000;
 const sectionLabel = "text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase";
 
 // La ficha de una cita: lo que se sabe de ella y lo que se puede hacer.
@@ -244,6 +248,15 @@ export async function AppointmentDetail({
       </p>,
     );
   }
+  if (data.statusFromKoiboxAt && (data.status === "completed" || data.status === "no_show")) {
+    lines.push(
+      <p key="finished">
+        {data.status === "no_show"
+          ? t("noShowInKoibox", { date: fmt(data.statusFromKoiboxAt) })
+          : t("completedInKoibox", { date: fmt(data.statusFromKoiboxAt) })}
+      </p>,
+    );
+  }
   if (data.status === "cancelled" && data.cancelledAt) {
     lines.push(
       <p key="cancelled">
@@ -298,12 +311,13 @@ export async function AppointmentDetail({
         {k.kind === "missing" && <p className="text-muted-foreground">{tK("missingText")}</p>}
       </div>
       {canRetryKoibox && k.kind !== "synced" && <RetryKoiboxButton appointmentId={data.id} />}
-      {/* ¿La anuló recepción en Koibox? Sin esperar al cron (cada 15 minutos) */}
+      {/* ¿La anuló, la cambió o la marcó como «no vino» recepción en Koibox? Sin esperar al cron
+          (cada 15 minutos). También en las de los últimos 2 días, que es cuando se marca si vino */}
       {canRetryKoibox &&
         k.kind === "synced" &&
         !k.cancelled &&
         (data.status === "booked" || data.status === "pending_deposit") &&
-        data.startsAt.getTime() > now && <CheckKoiboxButton appointmentId={data.id} />}
+        data.startsAt.getTime() > now - CHECK_PAST_MS && <CheckKoiboxButton appointmentId={data.id} />}
     </div>
   );
 

@@ -32,7 +32,7 @@ async function main() {
 
   const apply = args.includes("--apply");
   // Lo que recepción cambió en Koibox: con --apply se aplica aquí (anuladas: el hueco vuelve a la
-  // web; cambiadas de hora: se cambian aquí y se avisa a la clienta)
+  // web; cambiadas de hora: se cambian aquí y se avisa a la clienta; realizadas o «no vino»: igual aquí)
   const c = await findKoiboxChanges(config, {
     apply,
     onMoved: (id) => sendAppointmentEmail(id, "rescheduled", { config }),
@@ -44,11 +44,16 @@ async function main() {
   for (const f of c.moved) {
     console.log(`#${f.id}  ${when(f.startsAt)}  ${f.clientName}  → cambiada en Koibox al ${when(f.to.startsAt)}${apply ? ": cambiada aquí y avisada" : ""}`);
   }
+  for (const f of c.finished) {
+    const what = f.status === "no_show" ? "«no vino»" : "realizada";
+    console.log(`#${f.id}  ${when(f.startsAt)}  ${f.clientName}  → ${what} en Koibox${apply ? ": marcada igual aquí" : ""}`);
+  }
   for (const f of c.failed) console.log(`Koibox · cuenta "${f.account}"${f.id ? ` · cita #${f.id}` : ""}: ${f.message}`);
 
   if (!apply) {
     const pending = await findPendingKoiboxWork();
-    if (pending.length === 0 && c.cancelled.length === 0 && c.moved.length === 0) console.log("Koibox está al día.");
+    const changes = c.cancelled.length + c.moved.length + c.finished.length;
+    if (pending.length === 0 && changes === 0) console.log("Koibox está al día.");
     for (const p of pending) {
       const what = WHAT[p.work.kind === "change" ? p.work.change.kind : p.work.kind];
       console.log(`#${p.id}  ${formatDateTime(p.startsAt, config.defaultLocale, config.timezone)}  ${p.clientName}  → ${what}`);

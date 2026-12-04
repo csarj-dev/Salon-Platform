@@ -349,6 +349,8 @@ export const appointment = pgTable(
     cancelledInKoiboxAt: timestamp("cancelled_in_koibox_at", { withTimezone: true }),
     // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí: cuándo lo vimos
     movedInKoiboxAt: timestamp("moved_in_koibox_at", { withTimezone: true }),
+    // La marcaron en Koibox como realizada o «perdida» (no vino) y lo leímos de allí: cuándo lo vimos
+    statusFromKoiboxAt: timestamp("status_from_koibox_at", { withTimezone: true }),
     // Identificador secreto para la página de confirmación (/booking/confirmed/<token>)
     publicToken: uuid("public_token").notNull().defaultRandom().unique(),
     // Copia de la cita en Koibox: en qué cuenta está y con qué id.
