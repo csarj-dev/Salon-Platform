@@ -289,7 +289,7 @@ describe("applyRedsysNotification", () => {
     expect((await appointmentRow(appt)).status).toBe("expired");
     // Sale en la lista de Cobros hasta que se devuelve
     expect((await listLatePayments()).map((l) => l.paymentId)).toEqual([paymentId]);
-    await db.update(payment).set({ status: "refunded" }).where(eq(payment.id, paymentId));
+    await db.update(payment).set({ status: "refunded", refundedAt: later }).where(eq(payment.id, paymentId));
     expect(await listLatePayments()).toEqual([]);
   });
 

@@ -190,7 +190,8 @@ describe("adoptKoiboxAppointment", () => {
       koiboxAppointmentId: k.id,
       koiboxSyncedAt: NOW,
     });
-    const [c] = await db.select().from(client).where(eq(client.phone, "611222333"));
+    // El móvil se guarda en el formato único (lib/phone.ts)
+    const [c] = await db.select().from(client).where(eq(client.phone, "+34611222333"));
     expect(c).toMatchObject({ name: "Marta" });
     expect(fake.center("salon").appointments.length).toBe(before); // nada nuevo en Koibox
     expect(await linkedKoiboxIds("salon", [k.id, 99999])).toEqual(new Set([k.id]));
