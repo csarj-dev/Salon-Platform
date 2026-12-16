@@ -23,7 +23,10 @@ export async function loadAgendaKoibox(
     if (r.status === "fulfilled") snapshots[accounts[i]] = r.value;
     else {
       down.push(accounts[i]);
-      console.error("[agenda] Koibox no respondió:", accounts[i], r.reason);
+      // Aviso, no error: la agenda ya lo dice en pantalla y sigue con nuestra base.
+      // (Un console.error en el servidor sale como «Issue» en el modo desarrollo.)
+      const why = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      console.warn(`[agenda] Koibox no respondió (${accounts[i]}): ${why}`);
     }
   });
   return { enabled: true, koibox: { accounts: config.koibox.accounts, snapshots }, down };

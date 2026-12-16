@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -22,9 +22,17 @@ type Props = {
 export function AppointmentRow(props: Props) {
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const panelId = useId();
+  const rowRef = useRef<HTMLLIElement>(null);
+  const { defaultOpen } = props;
+
+  // Al llegar con ?open=57#cita-57 el navegador no baja solo: la lista llega
+  // por streaming y el ancla aún no existe cuando lee el #. La bajamos aquí.
+  useEffect(() => {
+    if (defaultOpen) rowRef.current?.scrollIntoView({ block: "start" });
+  }, [defaultOpen]);
 
   return (
-    <li id={props.anchorId} className={cn("scroll-mt-4 border-b last:border-b-0", open && "bg-muted/40")}>
+    <li ref={rowRef} id={props.anchorId} className={cn("scroll-mt-4 border-b last:border-b-0", open && "bg-muted/40")}>
       <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 md:min-h-15 md:gap-x-0 md:py-0", props.grid)}>
         <span className="w-14 shrink-0 text-base font-semibold md:w-auto">{props.time}</span>
         <span className="flex min-w-0 flex-1 flex-col md:flex-none md:pr-3">

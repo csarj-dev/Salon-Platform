@@ -207,10 +207,12 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
   const newGap =
     newSlot?.time && newColumn ? (gapsOf(newColumn).find((g) => hhmm(g.start) === newSlot.time) ?? null) : null;
   const newAt = newSlot?.time ? localToInstant(date, newSlot.time, zone) : null;
-  // El local: el del filtro; si no, el del turno a esa hora; si solo hay uno, ese
+  // El local: el del filtro; si no, el del turno a esa hora, o el de su turno de ese día;
+  // si solo hay uno, ese. Si no, lo elige el panel (donde ella tenga más servicios).
   const newLocationId =
     locationId ??
     newColumn?.shifts.find((s) => newAt !== null && s.start <= newAt && newAt < s.end)?.locationId ??
+    newColumn?.shifts.find((s) => s.locationId)?.locationId ??
     (catalog?.locations.length === 1 ? catalog.locations[0].id : null);
 
   // ---- Medidas: 1 minuto = 1 px desde el inicio de la ventana ----

@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
-  DURATION_MAX_MIN, DURATION_STEP_MIN, SERVICES_MAX, bookableServices, type BookingCatalog,
+  DURATION_MAX_MIN, DURATION_STEP_MIN, SERVICES_MAX, bookableServices, defaultLocationFor, type BookingCatalog,
 } from "@/lib/booking-catalog";
 import { depositForServices } from "@/lib/deposit";
 import { formatPrice, formatTime } from "@/lib/format";
@@ -73,7 +73,20 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
   const router = useRouter();
 
   const [staffId, setStaffId] = useState<number | null>(p.initial.staffId ?? p.catalog.staff[0]?.id ?? null);
-  const [locationId, setLocationId] = useState<number | null>(p.initial.locationId ?? p.catalog.locations[0]?.id ?? null);
+  // Sin local conocido, uno donde esa profesional tenga servicios (no el primero de la lista)
+  const [locationId, setLocationId] = useState<number | null>(
+    () => p.initial.locationId ?? defaultLocationFor(p.catalog, p.initial.staffId ?? p.catalog.staff[0]?.id ?? null),
+  );
+  // Recepción eligió el local a mano: ya no lo cambiamos al cambiar de profesional
+  const [locationPicked, setLocationPicked] = useState(false);
+  // Al cambiar de profesional: el local donde ella tiene más servicios, salvo que recepción
+  // lo haya elegido y ella haga algo allí
+  const changeStaff = (next: number | null) => {
+    setStaffId(next);
+    if (!locationPicked || bookableServices(p.catalog, next, locationId).length === 0) {
+      setLocationId(defaultLocationFor(p.catalog, next));
+    }
+  };
   const [date, setDate] = useState(p.initial.date);
   const [time, setTime] = useState(p.initial.time);
   const [phone, setPhone] = useState("");
@@ -278,7 +291,7 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
           <select
             id={`${id}-staff`}
             value={staffId ?? ""}
-            onChange={(e) => setStaffId(Number(e.target.value) || null)}
+            onChange={(e) => changeStaff(Number(e.target.value) || null)}
             className={fieldClass}
           >
             {p.catalog.staff.map((s) => (
@@ -292,7 +305,10 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
             <select
               id={`${id}-location`}
               value={locationId ?? ""}
-              onChange={(e) => setLocationId(Number(e.target.value) || null)}
+              onChange={(e) => {
+                setLocationId(Number(e.target.value) || null);
+                setLocationPicked(true);
+              }}
               className={fieldClass}
             >
               {p.catalog.locations.map((l) => (

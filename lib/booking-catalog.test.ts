@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookableServices, type BookingCatalog } from "./booking-catalog";
+import { bookableServices, defaultLocationFor, type BookingCatalog } from "./booking-catalog";
 
 const catalog: BookingCatalog = {
   locations: [{ id: 1, name: "Studio" }, { id: 2, name: "Micro" }],
@@ -36,5 +36,16 @@ describe("bookableServices", () => {
   it("sin profesional o sin local, ninguno", () => {
     expect(bookableServices(catalog, null, 1)).toEqual([]);
     expect(bookableServices(catalog, 10, null)).toEqual([]);
+  });
+});
+describe("defaultLocationFor", () => {
+  it("el local donde la profesional tiene más servicios, aunque no sea el primero", () => {
+    const micro = { ...catalog, locations: [{ id: 2, name: "Micro" }, { id: 1, name: "Studio" }] };
+    expect(defaultLocationFor(micro, 10)).toBe(1);
+  });
+
+  it("si no hace nada en ningún local, el primero; sin locales, null", () => {
+    expect(defaultLocationFor(catalog, 99)).toBe(1);
+    expect(defaultLocationFor({ ...catalog, locations: [] }, 10)).toBeNull();
   });
 });

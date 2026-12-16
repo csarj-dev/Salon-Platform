@@ -37,3 +37,14 @@ export function bookableServices(
     return offer && does ? [{ ...s, priceCents: offer.priceCents ?? s.priceCents }] : [];
   });
 }
+// Para «Nueva cita» cuando no sabemos el local: aquel donde esa profesional tiene más
+// servicios que ofrecer (a igualdad, el primero de la lista); si no hace nada en ninguno,
+// el primero abierto.
+export function defaultLocationFor(catalog: BookingCatalog, staffId: number | null): number | null {
+  let best: { id: number; n: number } | null = null;
+  for (const l of catalog.locations) {
+    const n = bookableServices(catalog, staffId, l.id).length;
+    if (n > 0 && (!best || n > best.n)) best = { id: l.id, n };
+  }
+  return best?.id ?? catalog.locations[0]?.id ?? null;
+}
