@@ -4,8 +4,17 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, pgClient } from "../db";
 import { appointment, client, depositCredit, location, service, staff } from "../db/schema";
 import { buildExport } from "../lib/export-data";
+import { salonConfigSchema } from "../lib/salon-config";
 
 const NOW = new Date("2026-12-01T10:00:00Z");
+const config = salonConfigSchema.parse({
+  name: "Salón de prueba",
+  timezone: "Atlantic/Canary",
+  locales: ["es"],
+  defaultLocale: "es",
+  contact: { whatsapp: "34600000000" },
+  payments: { defaultCollector: "salon", collectors: { salon: { label: "Salón" } } },
+});
 
 async function wipe() {
   await db.delete(depositCredit);
@@ -51,16 +60,17 @@ describe("buildExport", () => {
       { ...base, expiresAt: new Date("2027-05-08T09:00:00Z"), usedAt: new Date("2026-11-20T09:00:00Z") }, // usado
     ]);
 
-    const files = await buildExport({ zone: "Atlantic/Canary", now: NOW, defaultLocale: "es" });
+    const files = await buildExport(config, NOW);
     expect(files.map((f) => [f.name, f.rows])).toEqual([
       ["clientas.csv", 1],
       ["citas.csv", 1],
       ["depositos-guardados-pendientes.csv", 1],
     ]);
     const [clientes, citas, depositos] = files.map((f) => f.content);
-    expect(clientes).toContain(`${laura.id};"Laura; la de Adeje";+34600111222;laura@example.com;`);
+    expect(clientes).toContain(`${laura.id};"Laura; la de Adeje";600 111 222;laura@example.com;`);
     expect(citas).toContain(";2026-11-10 10:00;2026-11-10 11:00;Anulada;Web;Ana;Studio;");
     expect(citas).toContain(";45,00;15,00;");
-    expect(depositos).toContain(";15,00;;salon;Anuló a tiempo;");
+    expect(depositos).toContain(";600 111 222;15,00;;");
+    expect(depositos).toContain(";Salón;Anuló a tiempo;");
   });
 });

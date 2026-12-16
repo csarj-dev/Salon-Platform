@@ -11,6 +11,13 @@ describe("toCsv", () => {
   });
 });
 
+describe("toCsv y Excel", () => {
+  it("un texto que empieza por = + - @ no se abre como fórmula; los números negativos sí quedan", () => {
+    const out = toCsv(["a", "b", "c"], [["=HYPERLINK(\"x\")", "@x", "-15,00"]]);
+    expect(out).toBe('\uFEFFa;b;c\r\n"\'=HYPERLINK(""x"")";\'@x;-15,00\r\n');
+  });
+});
+
 describe("csvMoney", () => {
   it("céntimos a euros con coma", () => {
     expect(csvMoney(4550)).toBe("45,50");

@@ -23,7 +23,7 @@ async function main() {
   );
   mkdirSync(dir, { recursive: true });
 
-  const files = await buildExport({ zone: config.timezone, now, defaultLocale: config.defaultLocale });
+  const files = await buildExport(config, now);
   for (const f of files) {
     writeFileSync(join(dir, f.name), f.content, "utf8");
     console.log(`${f.name}: ${f.rows} filas`);

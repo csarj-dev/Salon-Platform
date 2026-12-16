@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePhone, phoneLookupKeys } from "./phone";
+import { displayPhone, normalizePhone, phoneLookupKeys } from "./phone";
 
 describe("normalizePhone", () => {
   it("el mismo móvil escrito de varias formas queda igual", () => {
@@ -30,5 +30,12 @@ describe("phoneLookupKeys", () => {
 
   it("de otro país, sin forma nacional", () => {
     expect(phoneLookupKeys("+447700900123", "34")).toEqual(["+447700900123", "00447700900123", "447700900123"]);
+  });
+});
+
+describe("displayPhone", () => {
+  it("nacional con espacios; de otro país con 00 delante", () => {
+    expect(displayPhone("+34641983016", "34")).toBe("641 983 016");
+    expect(displayPhone("+447700900123", "34")).toBe("00 447700900123");
   });
 });
