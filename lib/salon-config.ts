@@ -237,6 +237,19 @@ export const salonConfigSchema = z
     branding: brandingSchema.optional(),
     theme: themeSchema.optional().transform((v) => themeSchema.parse(v ?? {})),
     contact: contactSchema.default({}),
+    // Páginas legales (/legal/…, lib/legal.ts): quién es el titular de la web y responsable de los
+    // datos. Lo que falte sale como «[pendiente]». Mientras `reviewed` no sea true (lo revisó la
+    // gestoría o un abogado), cada página avisa de que es un borrador.
+    legal: z
+      .object({
+        owner: z.string().min(1).optional(), // razón social o nombre y apellidos; sin esto, `name`
+        taxId: z.string().min(1).optional(), // NIF/CIF
+        address: z.string().min(1).optional(), // domicilio fiscal completo
+        email: z.email().optional(), // para privacidad; sin esto, contact.email
+        updatedAt: z.iso.date().optional(), // fecha de la última revisión de los textos (AAAA-MM-DD)
+        reviewed: z.boolean().default(false),
+      })
+      .prefault({}),
     // Buscadores y redes (lib/seo.ts). La descripción es la que sale bajo el título en Google y al
     // compartir un enlace; sin ella, la genérica de messages (Metadata.description).
     seo: z

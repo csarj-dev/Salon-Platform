@@ -365,7 +365,21 @@ export function BookingForm({
               aria-describedby={state.fields?.consent ? "consent-error" : undefined}
               className="mt-0.5 size-5 shrink-0 accent-primary"
             />
-            <span>{t("consent")}</span>
+            <span>
+              {/* En otra pestaña: así no se pierde lo que ya está escrito en el formulario */}
+              {t.rich("consent", {
+                privacy: (c) => (
+                  <Link href="/legal/privacy" target="_blank" className="underline underline-offset-4">
+                    {c}
+                  </Link>
+                ),
+                terms: (c) => (
+                  <Link href="/legal/booking-terms" target="_blank" className="underline underline-offset-4">
+                    {c}
+                  </Link>
+                ),
+              })}
+            </span>
           </label>
           {state.fields?.consent && (
             <p id="consent-error" className="text-sm text-destructive">

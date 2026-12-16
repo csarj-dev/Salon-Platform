@@ -23,8 +23,161 @@
     "closeMenu": "Close menu",
     "team": "Team"
   },
+  "Legal": {
+    "nav": {
+      "title": "Legal",
+      "notice": "Legal notice",
+      "privacy": "Privacy",
+      "cookies": "Cookies",
+      "bookingTerms": "Booking terms"
+    },
+    "draft": "Draft pending legal review. This text is not final yet.",
+    "updated": "Last updated: {date}",
+    "missing": "[pending]",
+    "notice": {
+      "title": "Legal notice",
+      "description": "Who owns this website and the terms for using it.",
+      "sections": [
+        {
+          "title": "Website owner",
+          "paragraphs": [
+            "In accordance with Spanish Law 34/2002 on information society services and e-commerce (LSSI), this website ({site}) belongs to {owner}, tax ID {taxId}, registered address {address}.",
+            "You can write to us at {email}."
+          ]
+        },
+        {
+          "title": "Use of the website",
+          "paragraphs": [
+            "This website is for learning about {salon}'s services and booking appointments. By using it you agree to give truthful details when booking and not to use it for anything unlawful.",
+            "We do our best to keep the information (services, prices, opening hours) up to date, but occasional mistakes may happen. The price that applies is the one in your booking confirmation."
+          ]
+        },
+        {
+          "title": "Intellectual property",
+          "paragraphs": [
+            "The texts, photos, logos and design of this website belong to {owner} or are used with their authors' permission. They may not be copied or used commercially without authorisation."
+          ]
+        },
+        {
+          "title": "Links to other websites",
+          "paragraphs": [
+            "This website links to others (for example Instagram, WhatsApp or Google Maps). We are not responsible for their content or for how they handle your data: please check their own policies."
+          ]
+        },
+        {
+          "title": "Applicable law",
+          "paragraphs": [
+            "These terms are governed by Spanish law."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "What personal data we keep when you book, why, and your rights.",
+      "sections": [
+        {
+          "title": "Who handles your data",
+          "paragraphs": [
+            "The data controller is {owner}, tax ID {taxId}, registered address {address}. For any question about your data, write to {email}."
+          ]
+        },
+        {
+          "title": "What data we keep",
+          "paragraphs": [
+            "When you book: your name, mobile number and email, and the appointment details (service, professional, day and time). If you pay a deposit by card, the payment is processed by the bank: we never see or store your card details, only whether the payment went through and its reference."
+          ]
+        },
+        {
+          "title": "What for",
+          "paragraphs": [
+            "To manage your appointment: confirm it, send you a reminder and let you know if it changes or is cancelled, handle the deposit and reply when you contact us.",
+            "We do not use your data for advertising and we never sell it."
+          ]
+        },
+        {
+          "title": "Legal basis",
+          "paragraphs": [
+            "Processing is necessary to provide the service you request when booking (Article 6.1.b GDPR), and you accept it by ticking the box in the form. Invoices and payment records are kept because the law requires it (Article 6.1.c)."
+          ]
+        },
+        {
+          "title": "How long",
+          "paragraphs": [
+            "While you are a client and, afterwards, for as long as legal obligations require (tax obligations, for example). You can ask us to delete them sooner unless an obligation prevents it."
+          ]
+        },
+        {
+          "title": "Who else sees them",
+          "paragraphs": [
+            "Only the providers we need for bookings to work, who process the data on our behalf with the safeguards required by the GDPR:"
+          ],
+          "processors": true
+        },
+        {
+          "title": "Your rights",
+          "paragraphs": [
+            "You can ask to access, correct, delete, restrict, object to or port your data by writing to {email}. If you think we are not handling them properly, you can complain to the Spanish Data Protection Agency (www.aepd.es)."
+          ]
+        }
+      ],
+      "processors": {
+        "hosting": "Vercel Inc. (the website) and Neon Inc. (the database), with servers in the European Union or with safeguards for international transfers.",
+        "email": "Resend, to send you the booking emails.",
+        "koibox": "Koibox, the salon's management software, where your appointment is also recorded.",
+        "redsys": "Redsys and the salon's bank, if you pay the deposit by card."
+      }
+    },
+    "cookies": {
+      "title": "Cookie policy",
+      "description": "Which cookies this website uses.",
+      "sections": [
+        {
+          "title": "Technical cookies only",
+          "paragraphs": [
+            "This website only uses the cookies it needs to work: for example, the one that remembers your language or the salon team's session in their panel.",
+            "We do not use advertising or analytics cookies, nor do we share data with social networks through cookies. That is why we don't ask you to accept them: the law does not require consent for technical cookies."
+          ]
+        },
+        {
+          "title": "How to delete them",
+          "paragraphs": [
+            "You can delete or block them in your browser settings. If you block the technical ones, parts of the website may not work properly."
+          ]
+        },
+        {
+          "title": "Third-party websites",
+          "paragraphs": [
+            "If you leave for other websites from here (Instagram, WhatsApp, Google Maps, the bank's payment page), those websites use their own cookies."
+          ]
+        }
+      ]
+    },
+    "bookingTerms": {
+      "title": "Booking terms",
+      "description": "Deposit, cancellations and changes.",
+      "intro": "These are the booking terms at {salon}.",
+      "bookingTitle": "Booking",
+      "booking": "You can book up to {days} days ahead and at least {hours, plural, one {# hour} other {# hours}} before the appointment. Your booking is confirmed when you receive the confirmation email.",
+      "depositTitle": "Deposit",
+      "depositCard": "Some services require a deposit when booking, paid by card at that moment. The time slot is held for {minutes} minutes while you pay; if the payment isn't completed, it is released.",
+      "depositOther": "Some services require a deposit when booking. We explain how to pay it when you confirm; the slot is held for {hours, plural, one {# hour} other {# hours}} waiting for the payment and released if it doesn't arrive.",
+      "depositCounts": "The deposit is deducted from the price of the service on the day of the appointment.",
+      "cancelTitle": "Cancelling or changing",
+      "cancelOnline": "You can cancel or change your appointment from the link in the confirmation email up to {hours, plural, one {# hour} other {# hours}} before. After that, please contact us.",
+      "cancelContact": "To cancel or change your appointment, contact us at least {hours, plural, one {# hour} other {# hours}} in advance.",
+      "savedTitle": "If you cancel in time",
+      "saved": "If you cancel at least {hours, plural, one {# hour} other {# hours}} in advance and had already paid the deposit, you don't lose it: we keep it for {months, plural, one {# month} other {# months}} for another appointment in the same service category.",
+      "lost": "If you cancel later or don't show up, the deposit is not refunded.",
+      "lostNoSaved": "The deposit is not refunded if you cancel less than {hours, plural, one {# hour} other {# hours}} in advance or don't show up.",
+      "policyTitle": "Salon policy",
+      "holdersTitle": "Who charges the deposit",
+      "holders": "Several self-employed professionals work at {salon}. The deposit is charged by the holder for the professional doing your service: {holders}."
+    }
+  },
   "Footer": {
-    "contact": "Contact"
+    "contact": "Contact",
+    "legal": "Legal information"
   },
   "Services": {
     "title": "Services and prices",
@@ -90,7 +243,7 @@
     "name": "Name",
     "phone": "Phone",
     "email": "Email (we'll send your confirmation)",
-    "consent": "I agree to my details being stored to manage my appointment.",
+    "consent": "I accept the <privacy>privacy policy</privacy> and the <terms>booking terms</terms>, and agree to my details being stored to manage my appointment.",
     "depositTermsStrong": "I understand that the {amount} deposit is non-refundable",
     "depositTermsRest": "if I cancel or don't show up.",
     "depositTermsRestSaved": "if I cancel less than {hours} h before or don't show up. If I cancel earlier, it's kept for my next appointment.",

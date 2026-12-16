@@ -23,8 +23,161 @@
     "closeMenu": "Cerrar menú",
     "team": "Equipo"
   },
+  "Legal": {
+    "nav": {
+      "title": "Legal",
+      "notice": "Aviso legal",
+      "privacy": "Privacidad",
+      "cookies": "Cookies",
+      "bookingTerms": "Condiciones de la reserva"
+    },
+    "draft": "Borrador pendiente de revisión legal. Este texto todavía no es definitivo.",
+    "updated": "Última actualización: {date}",
+    "missing": "[pendiente]",
+    "notice": {
+      "title": "Aviso legal",
+      "description": "Quién es el titular de esta web y las condiciones para usarla.",
+      "sections": [
+        {
+          "title": "Titular de la web",
+          "paragraphs": [
+            "En cumplimiento de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), se informa de que esta web ({site}) es de {owner}, con NIF {taxId} y domicilio en {address}.",
+            "Puedes escribirnos a {email}."
+          ]
+        },
+        {
+          "title": "Uso de la web",
+          "paragraphs": [
+            "Esta web sirve para conocer los servicios de {salon} y reservar cita. Quien la usa se compromete a dar datos verdaderos al reservar y a no usarla para nada contrario a la ley.",
+            "Hacemos lo posible para que la información (servicios, precios, horarios) esté al día, pero puede haber errores puntuales. El precio que vale es el de la confirmación de tu reserva."
+          ]
+        },
+        {
+          "title": "Propiedad intelectual",
+          "paragraphs": [
+            "Los textos, fotos, logotipos y el diseño de esta web son de {owner} o se usan con permiso de sus autores. No se pueden copiar ni usar con fines comerciales sin autorización."
+          ]
+        },
+        {
+          "title": "Enlaces a otras webs",
+          "paragraphs": [
+            "Desde aquí se enlaza a otras webs (por ejemplo, Instagram, WhatsApp o Google Maps). No somos responsables de su contenido ni de cómo tratan tus datos: consulta sus propias políticas."
+          ]
+        },
+        {
+          "title": "Ley aplicable",
+          "paragraphs": [
+            "Estas condiciones se rigen por la ley española."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Política de privacidad",
+      "description": "Qué datos tuyos guardamos al reservar, para qué y cuáles son tus derechos.",
+      "sections": [
+        {
+          "title": "Quién trata tus datos",
+          "paragraphs": [
+            "El responsable del tratamiento es {owner}, con NIF {taxId} y domicilio en {address}. Para cualquier cuestión sobre tus datos, escríbenos a {email}."
+          ]
+        },
+        {
+          "title": "Qué datos guardamos",
+          "paragraphs": [
+            "Al reservar: tu nombre, tu móvil y tu correo, y los datos de la cita (servicio, profesional, día y hora). Si pagas un depósito con tarjeta, el pago lo procesa el banco: nosotros no vemos ni guardamos los datos de tu tarjeta, solo si el pago se hizo y su referencia."
+          ]
+        },
+        {
+          "title": "Para qué",
+          "paragraphs": [
+            "Para gestionar tu cita: confirmarla, mandarte el recordatorio y avisarte si cambia o se anula, gestionar el depósito y atenderte si nos escribes.",
+            "No usamos tus datos para publicidad ni los vendemos a nadie."
+          ]
+        },
+        {
+          "title": "Base legal",
+          "paragraphs": [
+            "El tratamiento es necesario para darte el servicio que pides al reservar (artículo 6.1.b del RGPD) y lo aceptas al marcar la casilla del formulario. Las facturas y los datos de pago se guardan porque lo exige la ley (artículo 6.1.c)."
+          ]
+        },
+        {
+          "title": "Cuánto tiempo",
+          "paragraphs": [
+            "Mientras seas clienta y, después, el tiempo que exijan las obligaciones legales (por ejemplo, las fiscales). Puedes pedir que los borremos antes si no hay una obligación que nos lo impida."
+          ]
+        },
+        {
+          "title": "Quién más los ve",
+          "paragraphs": [
+            "Solo los proveedores que necesitamos para que la reserva funcione, que tratan los datos por encargo nuestro y con las garantías del RGPD:"
+          ],
+          "processors": true
+        },
+        {
+          "title": "Tus derechos",
+          "paragraphs": [
+            "Puedes pedir ver tus datos, corregirlos, borrarlos, limitar su uso, oponerte o llevártelos a otro sitio escribiendo a {email}. Si crees que no los tratamos bien, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es)."
+          ]
+        }
+      ],
+      "processors": {
+        "hosting": "Vercel Inc. (la web) y Neon Inc. (la base de datos), con servidores en la Unión Europea o con garantías para transferencias internacionales.",
+        "email": "Resend, para mandarte los correos de la reserva.",
+        "koibox": "Koibox, el programa de gestión del salón, donde también se apunta tu cita.",
+        "redsys": "Redsys y el banco del salón, si pagas el depósito con tarjeta."
+      }
+    },
+    "cookies": {
+      "title": "Política de cookies",
+      "description": "Qué cookies usa esta web.",
+      "sections": [
+        {
+          "title": "Solo cookies técnicas",
+          "paragraphs": [
+            "Esta web solo usa las cookies imprescindibles para funcionar: por ejemplo, la que recuerda el idioma que elegiste o la sesión del equipo del salón en su panel.",
+            "No usamos cookies de publicidad ni de analítica, ni compartimos datos con redes sociales a través de cookies. Por eso no te pedimos que las aceptes: la ley no lo exige para las cookies técnicas."
+          ]
+        },
+        {
+          "title": "Cómo borrarlas",
+          "paragraphs": [
+            "Puedes borrarlas o bloquearlas desde los ajustes de tu navegador. Si bloqueas las técnicas, puede que alguna parte de la web no funcione bien."
+          ]
+        },
+        {
+          "title": "Webs de terceros",
+          "paragraphs": [
+            "Si sales a otras webs desde aquí (Instagram, WhatsApp, Google Maps, la página de pago del banco), esas webs usan sus propias cookies."
+          ]
+        }
+      ]
+    },
+    "bookingTerms": {
+      "title": "Condiciones de la reserva",
+      "description": "Depósito, anulaciones y cambios de cita.",
+      "intro": "Estas son las condiciones de las reservas en {salon}.",
+      "bookingTitle": "Reservar",
+      "booking": "Puedes reservar con hasta {days} días de antelación y al menos {hours, plural, one {# hora} other {# horas}} antes de la cita. La reserva queda confirmada cuando recibes el correo de confirmación.",
+      "depositTitle": "Depósito",
+      "depositCard": "Algunos servicios piden un depósito al reservar, que se paga con tarjeta en ese momento. La hora se guarda {minutes} minutos mientras pagas; si no se completa el pago, se libera.",
+      "depositOther": "Algunos servicios piden un depósito al reservar. Te explicamos cómo pagarlo al confirmar; la hora se guarda {hours, plural, one {# hora} other {# horas}} esperando el pago y, si no llega, se libera.",
+      "depositCounts": "El depósito se descuenta del precio del servicio el día de la cita.",
+      "cancelTitle": "Anular o cambiar la cita",
+      "cancelOnline": "Puedes anular o cambiar tu cita desde el enlace del correo de confirmación hasta {hours, plural, one {# hora} other {# horas}} antes. Después, escríbenos.",
+      "cancelContact": "Para anular o cambiar tu cita, escríbenos con al menos {hours, plural, one {# hora} other {# horas}} de antelación.",
+      "savedTitle": "Si anulas a tiempo",
+      "saved": "Si anulas con al menos {hours, plural, one {# hora} other {# horas}} de antelación y ya habías pagado el depósito, no lo pierdes: te lo guardamos {months, plural, one {# mes} other {# meses}} para otra cita de la misma categoría de servicios.",
+      "lost": "Si anulas con menos antelación o no vienes, el depósito no se devuelve.",
+      "lostNoSaved": "El depósito no se devuelve si anulas con menos de {hours, plural, one {# hora} other {# horas}} de antelación o si no vienes.",
+      "policyTitle": "Política del salón",
+      "holdersTitle": "Quién cobra el depósito",
+      "holders": "En {salon} trabajan varias profesionales por su cuenta. El depósito lo cobra la titular de la profesional que hace tu servicio: {holders}."
+    }
+  },
   "Footer": {
-    "contact": "Contacto"
+    "contact": "Contacto",
+    "legal": "Información legal"
   },
   "Services": {
     "title": "Servicios y precios",
@@ -90,7 +243,7 @@
     "name": "Nombre",
     "phone": "Teléfono",
     "email": "Email (te enviaremos la confirmación)",
-    "consent": "Acepto que guarden mis datos para gestionar mi cita.",
+    "consent": "Acepto la <privacy>política de privacidad</privacy> y las <terms>condiciones de la reserva</terms>, y que guarden mis datos para gestionar mi cita.",
     "depositTermsStrong": "Entiendo que el depósito de {amount} no se devuelve",
     "depositTermsRest": "si anulo la cita o no vengo.",
     "depositTermsRestSaved": "si anulo con menos de {hours} h o no vengo. Si anulo antes, se me guarda para mi próxima cita.",

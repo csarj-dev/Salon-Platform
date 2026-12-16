@@ -3,6 +3,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "../db";
 import { location, locationService, service } from "../db/schema";
 import { getServiceBySlug, hasListedTeam } from "./catalog";
+import { LEGAL_PAGES } from "./legal";
 
 // Rutas sin idioma ("/services/laminado"). Solo las que se pueden ver: locales activos con slug,
 // servicios con página propia (con contenido y ofrecidos en algún local activo) y el equipo si sale.
@@ -32,5 +33,6 @@ export async function listPublicPaths(defaultLocale: string): Promise<string[]> 
     ...(team ? ["/team"] : []),
     ...locations.map((l) => `/locations/${l.slug}`),
     ...withPage.filter((s): s is string => s !== null).map((s) => `/services/${s}`),
+    ...LEGAL_PAGES.map((p) => `/legal/${p}`),
   ];
 }
