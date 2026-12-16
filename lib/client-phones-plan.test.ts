@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planClientPhones, type ClientPhoneRow } from "./client-phones";
+import { planClientPhones, type ClientPhoneRow } from "./client-phones-plan";
 
 const row = (id: number, phone: string, email: string | null = null): ClientPhoneRow => ({
   id, name: `Clienta ${id}`, phone, email, consentAt: null,
