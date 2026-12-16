@@ -180,7 +180,7 @@ export async function adoptKoiboxAppointment(
       const { clientId, email } = await upsertClient(
         tx,
         { name: p.clientName.trim(), phone, ...(p.email ? { email: p.email } : {}) },
-        { now, consent: false },
+        { now, consent: false, phoneCountryCode: config.phoneCountryCode },
       );
       return insertAppointment(
         tx,

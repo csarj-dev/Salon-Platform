@@ -22,6 +22,8 @@ export type BookingOptions = AvailabilityOptions & {
   // Paga el depósito con depósitos guardados (lib/deposit-codes.ts): la cita sale confirmada y,
   // en la misma transacción, se gastan esos depósitos y el código comprobado.
   savedDeposit?: SavedDepositUse;
+  // Prefijo del salón (config.phoneCountryCode): con él, el móvil se guarda normalizado
+  phoneCountryCode?: string;
 };
 
 export function toBookingOptions(c: SalonConfig): BookingOptions {
@@ -30,6 +32,7 @@ export function toBookingOptions(c: SalonConfig): BookingOptions {
     maxDaysAhead: c.booking.maxDaysAhead,
     depositHoldHours: c.booking.deposit.holdHours,
     availability: c.booking.availability,
+    phoneCountryCode: c.phoneCountryCode,
   };
 }
 
@@ -157,7 +160,7 @@ export async function createAppointment(
   //    La comprobación definitiva la hace la restricción anti-solape de Postgres.
   try {
     const result = await db.transaction(async (tx) => {
-      const { clientId, email } = await upsertClient(tx, input.client, { now, consent: input.consent });
+      const { clientId, email } = await upsertClient(tx, input.client, { now, consent: input.consent, phoneCountryCode: opts.phoneCountryCode });
 
       const endsAt = new Date(input.startsAt.getTime() + resolved.durationMin * 60_000);
 

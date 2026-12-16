@@ -208,7 +208,24 @@ describe("adoptKoiboxAppointment", () => {
     await book("10:00", { name: "Marta Ruiz", phone: "611222333", email: "marta@example.com" });
     const k = await inKoiboxNew();
     await adopt(k.id);
-    expect(await db.select().from(client).where(eq(client.phone, "611222333"))).toHaveLength(1);
+    // Una sola clienta, y de paso con el móvil normalizado
+    expect((await db.select().from(client)).map((c) => c.phone)).toEqual(["+34611222333"]);
+  });
+
+  it("con el prefijo del salón, el mismo móvil escrito distinto es la misma clienta", async () => {
+    const withCc = { ...bookingOpts, phoneCountryCode: "34" };
+    const web = (hhmm: string, phone: string) =>
+      createAppointment(
+        {
+          locationId: ids.loc, serviceId: ids.laminado, staffId: ids.lucia, startsAt: at(hhmm), source: "phone",
+          client: { name: "Marta Ruiz", phone },
+        },
+        withCc,
+        NOW,
+      );
+    expect(await web("10:00", "611 222 333")).toMatchObject({ ok: true });
+    expect(await web("12:00", "0034611222333")).toMatchObject({ ok: true });
+    expect((await db.select().from(client)).map((c) => c.phone)).toEqual(["+34611222333"]);
   });
 
   it("reutiliza a la clienta aunque aquí tenga el móvil con prefijo (+34…)", async () => {

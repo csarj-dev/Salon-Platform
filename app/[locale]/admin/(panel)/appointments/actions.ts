@@ -424,7 +424,8 @@ export async function findClientByPhoneAction(phone: string): Promise<ClientLook
   const locale = await getLocale();
   await requireStaff(locale, "appointments.manage");
   if (typeof phone !== "string") return null;
-  return findClientByPhone(phone);
+  const config = await loadSalonConfig();
+  return findClientByPhone(phone, config.phoneCountryCode);
 }
 
 // ---- Mover una cita desde el panel (arrastrar, estirar o el formulario «Mover cita») ----

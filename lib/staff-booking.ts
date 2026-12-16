@@ -7,7 +7,7 @@
 //   recepción lo confirma (`force`).
 // Lo que comparte con la web (servicios, clienta, guardar) está en lib/appointment-create.ts.
 // Koibox y el correo los hace la acción del panel, después de guardar (como la web).
-import { and, count, eq, notInArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { appointment, client, staff } from "../db/schema";
@@ -17,6 +17,7 @@ import { isSlotConflict } from "./booking";
 import { DURATION_MAX_MIN, DURATION_STEP_MIN, SERVICES_MAX } from "./booking-catalog";
 import { clientDataSchema } from "./booking-schema";
 import { depositDueAt } from "./deposit";
+import { phoneLookupKeys } from "./phone";
 import type { SalonConfig } from "./salon-config";
 import type { SlotClash, SlotWarning } from "./slot-check";
 import { checkStaffSlot } from "./staff-slot";
@@ -133,7 +134,7 @@ export async function createStaffAppointment(
   // 5. Clienta, cita y servicios juntos o nada
   try {
     const created = await db.transaction(async (tx) => {
-      const { clientId, email } = await upsertClient(tx, input.client, { now, consent: false });
+      const { clientId, email } = await upsertClient(tx, input.client, { now, consent: false, phoneCountryCode: config.phoneCountryCode });
       return insertAppointment(
         tx,
         {
@@ -176,13 +177,18 @@ export type ClientLookup = { id: number; name: string; email: string | null; app
 
 const phoneSchema = clientDataSchema.shape.phone;
 
-export async function findClientByPhone(raw: string): Promise<ClientLookup> {
+// Con el prefijo del salón la encuentra escriba el móvil como lo escriba (lib/phone.ts)
+export async function findClientByPhone(raw: string, phoneCountryCode?: string): Promise<ClientLookup> {
   const parsed = phoneSchema.safeParse(raw);
   if (!parsed.success) return null;
-  const [found] = await db
-    .select({ id: client.id, name: client.name, email: client.email })
+  const keys = phoneCountryCode ? phoneLookupKeys(parsed.data, phoneCountryCode) : [parsed.data];
+  const matches = await db
+    .select({ id: client.id, name: client.name, email: client.email, phone: client.phone })
     .from(client)
-    .where(eq(client.phone, parsed.data));
+    .where(inArray(client.phone, keys))
+    .orderBy(asc(client.id));
+  const best = matches.find((c) => c.phone === keys[0]) ?? matches[0];
+  const found = best && { id: best.id, name: best.name, email: best.email };
   if (!found) return null;
   // Citas que tuvo o tiene (las canceladas y caducadas no cuentan)
   const [row] = await db
