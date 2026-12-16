@@ -1,6 +1,10 @@
 {
   "Metadata": {
-    "description": "Book your appointment online."
+    "description": "Book your appointment online.",
+    "services": "Services and prices at {salon}. Book your appointment online.",
+    "team": "Meet the {salon} team.",
+    "booking": "Book your appointment at {salon}: choose the service, the professional and the time.",
+    "location": "{name}: address, opening hours and directions. Book your appointment online."
   },
   "Home": {
     "tagline": "Brow and lash care with personal attention",

@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { appUrl } from "@/lib/app-url";
 import { loadSalonConfig } from "@/lib/salon-config";
+import { absoluteUrl, isIndexable, salonDescription } from "@/lib/seo";
 import { themeToCssVars } from "@/lib/theme";
 import { assertLocalesMatch } from "@/lib/locales-guard";
 import "../globals.css";
@@ -35,9 +37,28 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
     loadSalonConfig(),
     getTranslations({ locale, namespace: "Metadata" }),
   ]);
+  const description = salonDescription(config, locale) ?? t("description");
+  const image = config.hero?.src
+    ? [{ url: absoluteUrl(config.hero.src), width: config.hero.width, height: config.hero.height }]
+    : undefined;
   return {
+    // Base de las direcciones relativas (canónicas, alternativas por idioma, imágenes)
+    metadataBase: new URL(appUrl()),
     title: { default: config.name, template: `%s · ${config.name}` },
-    description: t("description"),
+    description,
+    // Lo que se ve al compartir un enlace (WhatsApp, Instagram, Facebook…). Cada página puede
+    // cambiar título, descripción o imagen; lo que no cambie se queda con esto.
+    openGraph: {
+      type: "website",
+      siteName: config.name,
+      locale,
+      title: config.name,
+      description,
+      ...(image ? { images: image } : {}),
+    },
+    twitter: { card: image ? "summary_large_image" : "summary" },
+    // Las previews y las demos no se indexan (lib/seo.ts)
+    ...(isIndexable() ? {} : { robots: { index: false, follow: false } }),
   };
 }
 

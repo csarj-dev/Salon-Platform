@@ -1,6 +1,10 @@
 {
   "Metadata": {
-    "description": "Reserva tu cita online."
+    "description": "Reserva tu cita online.",
+    "services": "Carta de servicios y precios de {salon}. Reserva tu cita online.",
+    "team": "Conoce al equipo de {salon}.",
+    "booking": "Reserva tu cita en {salon}: elige el servicio, la profesional y la hora.",
+    "location": "{name}: dirección, horario y cómo llegar. Reserva tu cita online."
   },
   "Home": {
     "tagline": "Cuidado de cejas y pestañas con atención personalizada",

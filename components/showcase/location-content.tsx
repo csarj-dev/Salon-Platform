@@ -3,6 +3,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { Photo } from "@/components/photo";
 import { LocationCard } from "@/components/showcase/location-card";
 import { PriceList } from "@/components/showcase/price-list";
@@ -14,6 +15,7 @@ import {
 import { formatOpeningHours, groupOpeningHours } from "@/lib/opening-hours";
 import { getPhotoViews, type PhotoView } from "@/lib/photos";
 import { loadSalonConfig } from "@/lib/salon-config";
+import { beautySalonLd } from "@/lib/seo";
 import { serviceWhatsApp } from "@/lib/showcase-links";
 import { isValidSlug } from "@/lib/slug";
 import { buildWhatsAppLink } from "@/lib/whatsapp-link";
@@ -54,6 +56,7 @@ export async function LocationContent({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
+      <JsonLd data={beautySalonLd(config, location, { locale, image: cover?.src ?? config.hero?.src })} />
       <Link href="/#locales" className="text-sm text-muted-foreground">
         ← {t("back")}
       </Link>
