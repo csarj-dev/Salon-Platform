@@ -6,7 +6,7 @@ import { db, pgClient } from "../db";
 import {
   appointment, client, location, locationService, payment, schedule, service, staff, staffService, timeOff,
 } from "../db/schema";
-import { applyRedsysNotification, refundPayment, startDepositPayment } from "../lib/payments-db";
+import { applyRedsysNotification, listLatePayments, refundPayment, startDepositPayment } from "../lib/payments-db";
 import { REDSYS_TEST_MERCHANT } from "../lib/redsys/gateway";
 import { SIGNATURE_VERSION, decodeParameters, encodeParameters, sign } from "../lib/redsys/signature";
 import { salonConfigSchema } from "../lib/salon-config";
@@ -285,7 +285,12 @@ describe("applyRedsysNotification", () => {
 
     expect(await apply(notice(orderCode))).toEqual({ ok: true, outcome: "paid_late", appointmentId: appt, paymentId });
     expect((await paymentRow(paymentId)).status).toBe("paid");
+    expect((await paymentRow(paymentId)).paidLateAt).not.toBeNull();
     expect((await appointmentRow(appt)).status).toBe("expired");
+    // Sale en la lista de Cobros hasta que se devuelve
+    expect((await listLatePayments()).map((l) => l.paymentId)).toEqual([paymentId]);
+    await db.update(payment).set({ status: "refunded" }).where(eq(payment.id, paymentId));
+    expect(await listLatePayments()).toEqual([]);
   });
 
   it("con el plazo vencido pero el hueco aún sin liberar, se acepta", async () => {

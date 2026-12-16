@@ -13,6 +13,7 @@ import { RECONCILE_TONE, needsReconcile, reconcileState } from "@/lib/payment-re
 import { loadSalonConfig } from "@/lib/salon-config";
 import { requireStaff } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { listLatePayments } from "@/lib/payments-db";
 import { listWebPayments } from "@/lib/web-payments";
 
 type SearchParams = { week?: string; collector?: string };
@@ -67,10 +68,11 @@ async function PaymentsContent({ locale, searchParams }: { locale: string; searc
   const collectors = [...byId.values()];
   const collector = sp.collector && byId.has(sp.collector) ? sp.collector : undefined;
 
-  const rows = await listWebPayments(
-    { from: week.toJSDate(), to: weekEnd.toJSDate() },
-    { collector, locale, defaultLocale: config.defaultLocale },
-  );
+  const [rows, late] = await Promise.all([
+    listWebPayments({ from: week.toJSDate(), to: weekEnd.toJSDate() }, { collector, locale, defaultLocale: config.defaultLocale }),
+    // Los que llegaron tarde, de cualquier semana: siempre arriba hasta que se devuelvan
+    listLatePayments(),
+  ]);
   const withState = rows.map((r) => ({ ...r, state: reconcileState(r, now) }));
 
   const href = (patch: SearchParams) => {
@@ -120,6 +122,30 @@ async function PaymentsContent({ locale, searchParams }: { locale: string; searc
 
   return (
     <>
+      {late.length > 0 && (
+        <div role="alert" className="space-y-2 rounded-xl border border-danger bg-card px-4 py-3.5 text-sm">
+          <p className="font-semibold text-danger">{t("late.title", { count: late.length })}</p>
+          <p className="text-muted-foreground">{t("late.body")}</p>
+          <ul className="space-y-1">
+            {late.map((l) => (
+              <li key={l.paymentId}>
+                <Link
+                  href={`/admin/appointments?date=${DateTime.fromJSDate(l.startsAt, { zone }).toFormat(DAY_FORMAT)}&appt=${l.appointmentId}`}
+                  className="font-medium underline underline-offset-4"
+                >
+                  {t("late.item", {
+                    client: l.clientName,
+                    id: l.appointmentId,
+                    date: formatDateTime(l.startsAt, locale, zone),
+                    amount: money(l.amountCents),
+                  })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label={t("weekNav")} className="flex items-center gap-1">
           <Link href={href({ week: week.minus({ weeks: 1 }).toFormat(DAY_FORMAT) })} className={cn(textAction(), "px-2")}>
@@ -227,6 +253,11 @@ async function PaymentsContent({ locale, searchParams }: { locale: string; searc
                     </td>
                     <td className="px-4 py-3.5">
                       <div>{r.status === "refunded" ? t("type.refunded") : t("type.deposit")}</div>
+                      {r.late && (
+                        <div className="mt-1">
+                          <StatusPill tone="bad">{t("late.pill")}</StatusPill>
+                        </div>
+                      )}
                       <div className="text-muted-foreground">
                         {t("order", { order: r.orderCode })}
                         {r.test ? ` · ${t("test")}` : ""}

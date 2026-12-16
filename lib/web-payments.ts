@@ -26,6 +26,7 @@ export type WebPaymentRow = {
   clientPhone: string;
   serviceName: string;
   inKoibox: boolean; // la cita está apuntada en Koibox (sus ventas se pueden leer)
+  late: boolean; // cobrado cuando la cita ya no lo esperaba y sin devolver: revisar
 };
 
 // Pagos cobrados o devueltos de las citas entre `from` (incluida) y `to` (sin incluir), por hora
@@ -44,6 +45,7 @@ export async function listWebPayments(
       environment: payment.environment,
       paidAt: payment.notifiedAt,
       refundedAt: payment.refundedAt,
+      paidLateAt: payment.paidLateAt,
       check: payment.koiboxCheck,
       checkedAt: payment.koiboxCheckedAt,
       reconciledAt: payment.reconciledAt,
@@ -76,7 +78,7 @@ export async function listWebPayments(
     [...new Set(rows.map((r) => r.appointmentId))],
     opts.locale && opts.defaultLocale ? { locale: opts.locale, defaultLocale: opts.defaultLocale } : undefined,
   );
-  return rows.map(({ environment, koiboxId, status, check, serviceName, ...r }) => {
+  return rows.map(({ environment, koiboxId, status, check, serviceName, paidLateAt, ...r }) => {
     const list = names.get(r.appointmentId);
     return {
       ...r,
@@ -84,6 +86,7 @@ export async function listWebPayments(
       check: check as SaleCheck | null,
       test: environment === "test",
       inKoibox: koiboxId !== null,
+      late: status === "paid" && paidLateAt !== null,
       serviceName: list ? joinServiceNames(list) : serviceName,
     };
   });
