@@ -6,13 +6,25 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { StepSkeleton } from "@/components/booking/step-skeleton";
 import { TeamContent } from "@/components/showcase/team-content";
+import { loadSalonConfig } from "@/lib/salon-config";
+import { alternatesFor } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "Team" });
-  return { title: t("title") };
+  const [t, tMeta, config] = await Promise.all([
+    getTranslations({ locale, namespace: "Team" }),
+    getTranslations({ locale, namespace: "Metadata" }),
+    loadSalonConfig(),
+  ]);
+  const description = tMeta("team", { salon: config.name });
+  return {
+    title: t("title"),
+    description,
+    alternates: alternatesFor(locale, "/team", routing),
+    openGraph: { title: `${t("title")} · ${config.name}`, description },
+  };
 }
 
 export default async function TeamPage({ params }: Props) {

@@ -7,11 +7,12 @@
 // A quien no tiene depósito (o pone otro correo) se le dice lo mismo: así nadie averigua nada con
 // un teléfono ajeno.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gt, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { client, depositCode } from "../db/schema";
 import { collectorForStaff } from "./collectors-db";
 import { depositPartsFor, matchSavedDeposits } from "./deposit-credits";
+import { normalizePhone, phoneLookupKeys } from "./phone";
 
 const MINUTE = 60_000;
 export const CODE_TTL_MS = 10 * MINUTE; // el código vale 10 minutos
@@ -21,7 +22,7 @@ export const MAX_CODES_PER_WINDOW = 3; // códigos que se pueden pedir...
 export const CODES_WINDOW_MS = 10 * MINUTE; // ...en este tiempo
 export const PROOF_TTL_MS = 30 * MINUTE; // tiempo para terminar la reserva tras comprobarlo
 
-type CollectorsConfig = Parameters<typeof collectorForStaff>[1];
+type CollectorsConfig = Parameters<typeof collectorForStaff>[1] & { phoneCountryCode?: string };
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 const hashCode = (salt: string, code: string) => sha256(`${salt}:${code}`);
@@ -58,7 +59,14 @@ export async function requestDepositCode(
   now: Date = new Date(),
 ): Promise<RequestCodeResult> {
   const email = req.email.trim().toLowerCase();
-  const [c] = await db.select({ id: client.id }).from(client).where(eq(client.phone, req.phone));
+  // El móvil puede estar guardado con otra forma de antes de normalizar (lib/phone.ts)
+  const keys = config.phoneCountryCode ? phoneLookupKeys(req.phone, config.phoneCountryCode) : [req.phone];
+  const [c] = await db
+    .select({ id: client.id })
+    .from(client)
+    .where(inArray(client.phone, keys))
+    .orderBy(asc(client.id))
+    .limit(1);
   if (!c) return { ok: false, reason: "none" };
 
   // ¿Bloqueada, o ha pedido ya muchos códigos?
@@ -138,8 +146,14 @@ export async function verifyDepositCode(
 
 export type ProofCheck = { ok: true; codeId: number; clientId: number; email: string } | { ok: false };
 
-// La prueba que trae el formulario de reserva: comprobada hace poco, sin gastar y de esa clienta
-export async function checkDepositProof(proof: string, phone: string, now: Date = new Date()): Promise<ProofCheck> {
+// La prueba que trae el formulario de reserva: comprobada hace poco, sin gastar y de esa clienta.
+// Con el prefijo del salón, el móvil vale escrito de cualquier forma (lib/phone.ts).
+export async function checkDepositProof(
+  proof: string,
+  phone: string,
+  now: Date = new Date(),
+  phoneCountryCode?: string,
+): Promise<ProofCheck> {
   if (!/^[0-9a-f]{64}$/.test(proof)) return { ok: false };
   const [row] = await db
     .select({
@@ -152,7 +166,9 @@ export async function checkDepositProof(proof: string, phone: string, now: Date 
     .from(depositCode)
     .innerJoin(client, eq(client.id, depositCode.clientId))
     .where(and(eq(depositCode.proofHash, sha256(proof)), gt(depositCode.verifiedAt, new Date(now.getTime() - PROOF_TTL_MS))));
-  if (!row || row.consumedAt || row.phone !== phone) return { ok: false };
+  const same = (a: string, b: string) =>
+    phoneCountryCode ? normalizePhone(a, phoneCountryCode) === normalizePhone(b, phoneCountryCode) : a === b;
+  if (!row || row.consumedAt || !same(row.phone, phone)) return { ok: false };
   return { ok: true, codeId: row.id, clientId: row.clientId, email: row.email };
 }
 

@@ -157,6 +157,8 @@ describe("pedir y comprobar el código", () => {
     if (!v.ok) throw new Error(v.reason);
     expect(await checkDepositProof(v.proof, PHONE, NOW)).toMatchObject({ ok: true, clientId: ids.client, email: EMAIL });
     expect(await checkDepositProof(v.proof, "699999999", NOW)).toEqual({ ok: false });
+    // Con el prefijo del salón, vale aunque la clienta lo escriba con +34 o con espacios
+    expect(await checkDepositProof(v.proof, `+34 ${PHONE}`, NOW, "34")).toMatchObject({ ok: true });
     expect(await checkDepositProof(v.proof, PHONE, new Date(NOW.getTime() + 31 * 60_000))).toEqual({ ok: false });
     // Comprobarlo otra vez ya no vale
     expect(await verifyDepositCode(r.requestId, r.code, NOW)).toEqual({ ok: false, reason: "expired" });

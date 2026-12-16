@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
@@ -7,11 +8,29 @@ import { Link } from "@/i18n/navigation";
 import { BookingSteps } from "@/components/booking/booking-steps";
 import { StepSkeleton } from "@/components/booking/step-skeleton";
 import { loadSalonConfig } from "@/lib/salon-config";
+import { alternatesFor } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { locale } = await params;
+  const [t, tMeta, config] = await Promise.all([
+    getTranslations({ locale, namespace: "Booking" }),
+    getTranslations({ locale, namespace: "Metadata" }),
+    loadSalonConfig(),
+  ]);
+  const description = tMeta("booking", { salon: config.name });
+  return {
+    title: t("title"),
+    description,
+    // Con ?location=… o ?service=… sigue siendo la misma página para Google
+    alternates: alternatesFor(locale, "/booking", routing),
+    openGraph: { title: `${t("title")} · ${config.name}`, description },
+  };
+}
 
 export default async function BookPage({ params, searchParams }: Props) {
   const { locale } = await params;

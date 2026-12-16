@@ -205,9 +205,14 @@ export async function AppointmentDetail({
   }
   const failedAttempts = payments.filter((p) => p.status === "failed").length;
   if (failedAttempts > 0) lines.push(<p key="payment-failed">{t("payment.failedAttempts", { count: failedAttempts })}</p>);
-  // Cobrado cuando la cita ya no lo esperaba (caducó, o se pagó dos veces): hay que mirarlo
+  // Cobrado cuando la cita ya no lo esperaba (caducó, se anuló o se pagó dos veces): hay que mirarlo.
+  // paidLateAt lo marca el aviso de Redsys; lo demás cubre los pagos de antes de esa marca.
   const paidNow = payments.filter((p) => p.status === "paid");
-  if (paidNow.length > 1 || (paidNow.length === 1 && data.status === "expired")) {
+  if (
+    paidNow.some((p) => p.paidLateAt !== null) ||
+    paidNow.length > 1 ||
+    (paidNow.length === 1 && (data.status === "expired" || data.status === "cancelled"))
+  ) {
     lines.push(
       <p key="payment-review" className="font-medium text-danger">
         {t("payment.review")}

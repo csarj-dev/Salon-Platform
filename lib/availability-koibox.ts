@@ -113,25 +113,34 @@ async function localBusy(
     );
 }
 
+// Los datos de Koibox de cada cuenta del equipo. Si una cuenta no responde, sus profesionales se
+// quedan fuera (sin huecos) y las demás siguen; solo si no responde ninguna, KoiboxUnavailableError.
 async function snapshotsFor(team: KoiboxTeamMember[], from: string, to: string, load: SnapshotLoader) {
   const accounts = [...new Set(team.map((m) => m.account))];
-  let snapshots: Record<string, KoiboxSnapshot>;
-  try {
-    const loaded = await Promise.all(accounts.map((a) => load(a, from, to)));
-    snapshots = Object.fromEntries(accounts.map((a, i) => [a, loaded[i]]));
-  } catch (error) {
-    throw new KoiboxUnavailableError(error);
-  }
+  const results = await Promise.allSettled(accounts.map((a) => load(a, from, to)));
+  const snapshots: Record<string, KoiboxSnapshot> = {};
+  let firstError: unknown = null;
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") snapshots[accounts[i]] = r.value;
+    else {
+      firstError ??= r.reason;
+      const why = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      console.warn(`[koibox] la cuenta "${accounts[i]}" no respondió; sus profesionales salen sin huecos: ${why}`);
+    }
+  });
+  if (accounts.length > 0 && Object.keys(snapshots).length === 0) throw new KoiboxUnavailableError(firstError);
+
+  const reachable = team.filter((m) => snapshots[m.account]);
   // Enlazada con una usuaria que no tiene horario en esa cuenta: nunca tendrá huecos.
   // Suele ser un id de usuaria equivocado en db/koibox-link.ts.
-  for (const m of team) {
+  for (const m of reachable) {
     if (!snapshots[m.account].schedules.some((s) => s.user === m.koiboxUserId)) {
       console.warn(
         `[koibox] ${m.staffName} está enlazada con la usuaria ${m.koiboxUserId} de "${m.account}", que no tiene horario en Koibox (revisa el id con db/koibox-try.ts)`,
       );
     }
   }
-  return snapshots;
+  return { snapshots, team: reachable };
 }
 
 // Huecos de todos los días entre dos fechas (el calendario y las horas de cada día).
@@ -150,13 +159,13 @@ export async function getKoiboxAvailabilityForRange(
   const info = await loadKoiboxTeam(locationId, services, koibox);
   if (!info || info.team.length === 0 || to < from) return new Map();
 
-  const [snapshots, busy] = await Promise.all([
+  const [{ snapshots, team }, busy] = await Promise.all([
     snapshotsFor(info.team, from, to, load),
     localBusy(info.team.map((m) => m.staffId), from, to, opts.zone, now, ignore?.appointmentId),
   ]);
 
   return computeKoiboxAvailability({
-    team: info.team,
+    team,
     snapshots,
     localBusy: busy,
     durationMin: info.durationMin,
@@ -188,13 +197,14 @@ export async function confirmKoiboxSlot(
   if (team.length === 0) return null;
 
   const date = DateTime.fromJSDate(at, { zone: opts.zone }).toFormat(DAY_FORMAT);
-  const [snapshots, busy] = await Promise.all([
+  // Con «cualquiera», si una cuenta no responde se elige entre las de las demás
+  const [{ snapshots, team: reachable }, busy] = await Promise.all([
     snapshotsFor(team, date, date, loadFresh),
     localBusy(team.map((m) => m.staffId), date, date, opts.zone, now, ignore?.appointmentId),
   ]);
 
   const day = computeKoiboxAvailability({
-    team,
+    team: reachable,
     snapshots,
     localBusy: busy,
     durationMin: info.durationMin,

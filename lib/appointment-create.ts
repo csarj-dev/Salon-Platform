@@ -5,10 +5,11 @@
 // - guardar la cita con sus servicios.
 // Lo que cambia según quién reserva (cómo se comprueba la hora, la duración, el depósito) lo
 // decide cada uno antes de llamar aquí.
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import { db } from "../db";
 import { appointment, appointmentService, client, locationService, service, staffService } from "../db/schema";
 import { depositForServices } from "./deposit";
+import { normalizePhone, phoneLookupKeys } from "./phone";
 
 // La transacción que reciben upsertClient e insertAppointment
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -90,13 +91,23 @@ export async function resolveServices(q: {
 // si no trae (recepción puede no tenerlo), el que ya tenía.
 // Si vuelve a reservar con otro email, se queda con el último (es donde quiere los avisos).
 // `consent`: aceptó guardar sus datos (reserva web); recepción no lo recoge.
+// Con `phoneCountryCode` el móvil se guarda normalizado («+34641983016», lib/phone.ts) y se
+// encuentra a la clienta aunque esté guardada con otra forma de antes; de paso se le normaliza.
 export async function upsertClient(
   tx: Tx,
   data: { name: string; phone: string; email?: string },
-  opts: { now: Date; consent: boolean },
+  opts: { now: Date; consent: boolean; phoneCountryCode?: string },
 ): Promise<{ clientId: number; email: string | null }> {
-  const [existing] = await tx.select().from(client).where(eq(client.phone, data.phone));
+  const cc = opts.phoneCountryCode;
+  const phone = cc ? normalizePhone(data.phone, cc) : data.phone;
+  const keys = cc ? phoneLookupKeys(data.phone, cc) : [data.phone];
+  const found = await tx.select().from(client).where(inArray(client.phone, keys)).orderBy(asc(client.id));
+  // Si hay varias (duplicadas de antes), la que ya tiene el formato bueno; si no, la más antigua
+  const existing = found.find((c) => c.phone === phone) ?? found[0];
   if (existing) {
+    if (existing.phone !== phone) {
+      await tx.update(client).set({ phone }).where(eq(client.id, existing.id));
+    }
     if (opts.consent && !existing.consentAt) {
       await tx.update(client).set({ consentAt: opts.now }).where(eq(client.id, existing.id));
     }
@@ -109,7 +120,7 @@ export async function upsertClient(
     .insert(client)
     .values({
       name: data.name,
-      phone: data.phone,
+      phone,
       email: data.email ?? null,
       consentAt: opts.consent ? opts.now : null,
     })

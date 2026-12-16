@@ -1,6 +1,6 @@
 // Pagos con tarjeta por Redsys, con la base de datos: empezar un pago y aplicar el aviso de Redsys.
 // Lo que no toca la base (firma, formulario, entorno) está en lib/redsys/.
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { db } from "../db";
 import { appointment, payment } from "../db/schema";
 import { appUrl } from "./app-url";
@@ -170,7 +170,10 @@ export async function applyRedsysNotification(
       .set({ status: "booked", depositPaidAt: now, depositValidatedBy: null })
       .where(and(eq(appointment.id, p.appointmentId), eq(appointment.status, "pending_deposit")))
       .returning({ id: appointment.id });
-    return { ok: true, outcome: confirmed.length > 0 ? "paid" : "paid_late", ...base } as const;
+    if (confirmed.length > 0) return { ok: true, outcome: "paid", ...base } as const;
+    // Queda marcado para que recepción lo vea en Cobros y en la ficha de la cita
+    await tx.update(payment).set({ paidLateAt: now }).where(eq(payment.id, p.id));
+    return { ok: true, outcome: "paid_late", ...base } as const;
   });
 }
 
@@ -185,6 +188,7 @@ export type PaymentSummary = {
   amountCents: number;
   notifiedAt: Date | null;
   refundedAt: Date | null;
+  paidLateAt: Date | null; // llegó cuando la cita ya no lo esperaba
 };
 
 // Pagos con tarjeta de una cita, del más antiguo al más nuevo
@@ -198,6 +202,7 @@ export async function paymentsForAppointment(appointmentId: number): Promise<Pay
       amountCents: payment.amountCents,
       notifiedAt: payment.notifiedAt,
       refundedAt: payment.refundedAt,
+      paidLateAt: payment.paidLateAt,
     })
     .from(payment)
     .where(eq(payment.appointmentId, appointmentId))
@@ -278,4 +283,31 @@ export async function refundPayment(
     .returning({ id: payment.id });
   if (updated.length === 0) return { ok: false, reason: "not_paid" };
   return { ok: true, appointmentId: p.appointmentId };
+}
+export type LatePayment = {
+  paymentId: number;
+  appointmentId: number;
+  startsAt: Date;
+  clientName: string;
+  amountCents: number;
+  paidLateAt: Date;
+};
+
+// Pagos que llegaron tarde y siguen cobrados (sin devolver): los que recepción tiene que mirar.
+// Pocos y de cualquier semana: el panel los enseña siempre arriba en Cobros.
+export async function listLatePayments(): Promise<LatePayment[]> {
+  const rows = await db
+    .select({
+      paymentId: payment.id,
+      appointmentId: appointment.id,
+      startsAt: appointment.startsAt,
+      clientName: appointment.clientName,
+      amountCents: payment.amountCents,
+      paidLateAt: payment.paidLateAt,
+    })
+    .from(payment)
+    .innerJoin(appointment, eq(appointment.id, payment.appointmentId))
+    .where(and(eq(payment.status, "paid"), isNotNull(payment.paidLateAt)))
+    .orderBy(asc(payment.paidLateAt));
+  return rows.map((r) => ({ ...r, paidLateAt: r.paidLateAt! }));
 }

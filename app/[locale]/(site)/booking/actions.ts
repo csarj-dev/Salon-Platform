@@ -121,7 +121,7 @@ export async function submitBooking(
     let savedDeposit: SavedDepositUse | undefined;
     const proof = text(formData, "savedDepositProof");
     if (proof) {
-      const check = await checkDepositProof(proof, client.data.phone, now);
+      const check = await checkDepositProof(proof, client.data.phone, now, config.phoneCountryCode);
       const match = check.ok
         ? await matchSavedDeposits(check.clientId, await depositPartsFor(flow.services), collector.id, check.email, now)
         : null;

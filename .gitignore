@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# Exportaciones de datos (db/export.ts): datos personales, nunca al repositorio
+/exports/
+
 # production
 /build
 

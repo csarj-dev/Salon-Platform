@@ -463,6 +463,9 @@ export const payment = pgTable(
     refundedAt: timestamp("refunded_at", { withTimezone: true }),
     // Quién del equipo hizo la devolución (auditoría). null = un script, o se borró ese usuario.
     refundedBy: text("refunded_by").references(() => user.id, { onDelete: "set null" }),
+    // Cobrado cuando la cita ya no esperaba el depósito (caducó, se anuló o ya estaba pagada):
+    // el panel lo marca para revisarlo y, si toca, devolverlo
+    paidLateAt: timestamp("paid_late_at", { withTimezone: true }),
     // Cuadre con Koibox (lib/koibox-sales.ts): lo que vimos la última vez en sus ventas, cuándo y
     // con qué venta. Ver SaleCheck en lib/koibox/sales.ts.
     koiboxCheck: text("koibox_check"),

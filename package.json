@@ -20,6 +20,7 @@
     "db:provision": "tsx db/provision.ts",
     "db:photo": "echo Usa: npx tsx db/attach-photo.ts <location|service|staff> <id> <archivo> --alt-es \"texto\" --alt-en \"texto\"",
     "reminders": "tsx db/reminders.ts",
+    "db:export": "tsx db/export.ts",
     "dev:cron": "tsx db/dev-cron.ts"
   },
   "dependencies": {

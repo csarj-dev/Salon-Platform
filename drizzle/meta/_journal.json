@@ -260,6 +260,13 @@
       "when": 1796380756098,
       "tag": "0036_appointment_moved_in_koibox_change",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797440100269,
+      "tag": "0037_payment_paid_late",
+      "breakpoints": true
     }
   ]
 }

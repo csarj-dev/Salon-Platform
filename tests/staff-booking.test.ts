@@ -255,15 +255,22 @@ describe("createStaffAppointment", () => {
 describe("findClientByPhone", () => {
   it("encuentra a la clienta aunque el teléfono lleve espacios o guiones, con sus citas", async () => {
     await book();
-    expect(await findClientByPhone("622-111-222")).toMatchObject({
+    expect(await findClientByPhone("622-111-222", "34")).toMatchObject({
       name: "Carmen Vidal",
       email: "carmen@example.com",
       appointments: 1,
     });
   });
 
+  it("con el prefijo del salón, también con +34 o 0034 delante", async () => {
+    await book();
+    for (const typed of ["+34 622 111 222", "0034622111222"]) {
+      expect(await findClientByPhone(typed, "34")).toMatchObject({ name: "Carmen Vidal" });
+    }
+  });
+
   it("un teléfono que no está, o que no es un teléfono, da null", async () => {
-    expect(await findClientByPhone("699999999")).toBeNull();
-    expect(await findClientByPhone("12")).toBeNull();
+    expect(await findClientByPhone("699999999", "34")).toBeNull();
+    expect(await findClientByPhone("12", "34")).toBeNull();
   });
 });

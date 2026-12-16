@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -9,7 +10,11 @@ import { Hero } from "@/components/showcase/hero";
 import { Gallery } from "@/components/showcase/gallery";
 import { FeaturedServices } from "@/components/showcase/featured-services";
 import { LocationsSection } from "@/components/showcase/locations-section";
+import { JsonLd } from "@/components/json-ld";
+import { listLocationsWithHours } from "@/lib/catalog";
 import { loadSalonConfig } from "@/lib/salon-config";
+import { routing } from "@/i18n/routing";
+import { alternatesFor, beautySalonLd } from "@/lib/seo";
 import { heroCta } from "@/lib/showcase-links";
 import { buildWhatsAppLink } from "@/lib/whatsapp-link";
 import { cn } from "@/lib/utils";
@@ -18,6 +23,22 @@ type Props = { params: Promise<{ locale: string }> };
 
 // Botón claro para cuando la portada tiene foto detrás
 const onImage = "bg-background text-foreground hover:bg-background/90";
+
+// La portada usa el título y la descripción del layout; aquí solo su dirección canónica e idiomas
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return { alternates: alternatesFor(locale, "/", routing) };
+}
+
+// Un BeautySalon por local (schema.org): Google puede enseñar dirección, horario y mapa.
+// Aparte y en Suspense para que la consulta no retrase la portada.
+async function SalonStructuredData({ locale }: { locale: string }) {
+  const [config, locations] = await Promise.all([loadSalonConfig(), listLocationsWithHours()]);
+  if (locations.length === 0) return null;
+  return (
+    <JsonLd data={locations.map((l) => beautySalonLd(config, l, { locale, image: config.hero?.src }))} />
+  );
+}
 
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
@@ -37,6 +58,9 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <main>
+      <Suspense fallback={null}>
+        <SalonStructuredData locale={locale} />
+      </Suspense>
       {/* 1. Portada: ocupa todo el ancho; un solo botón principal */}
       <Hero
         title={config.branding?.logoText ?? config.name}

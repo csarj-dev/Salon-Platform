@@ -6,6 +6,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { StepSkeleton } from "@/components/booking/step-skeleton";
 import { ServicesContent } from "@/components/showcase/services-content";
+import { loadSalonConfig } from "@/lib/salon-config";
+import { alternatesFor } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -14,8 +16,18 @@ type Props = {
 
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "Services" });
-  return { title: t("title") };
+  const [t, tMeta, config] = await Promise.all([
+    getTranslations({ locale, namespace: "Services" }),
+    getTranslations({ locale, namespace: "Metadata" }),
+    loadSalonConfig(),
+  ]);
+  const description = tMeta("services", { salon: config.name });
+  return {
+    title: t("title"),
+    description,
+    alternates: alternatesFor(locale, "/services", routing),
+    openGraph: { title: `${t("title")} · ${config.name}`, description },
+  };
 }
 
 export default async function ServicesPage({ params, searchParams }: Props) {

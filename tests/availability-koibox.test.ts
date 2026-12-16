@@ -146,6 +146,15 @@ describe("getKoiboxAvailabilityForRange", () => {
       ),
     ).rejects.toBeInstanceOf(KoiboxUnavailableError);
   });
+
+  it("si una cuenta no responde, siguen las profesionales de las demás", async () => {
+    const amandaDown: SnapshotLoader = (a, f, t) =>
+      a === "amanda" ? Promise.reject(new Error("Koibox respondió 403")) : load(a, f, t);
+    const r = await getKoiboxAvailabilityForRange(ids.loc, ids.svc, MON, MON, opts, NOW, koibox, amandaDown);
+    expect(r.get(MON)!.perStaff.map((s) => [s.staffName, s.slots.map(hhmm)])).toEqual([
+      ["Lucía", ["10:00", "10:30", "11:00"]],
+    ]);
+  });
 });
 
 describe("confirmKoiboxSlot", () => {
@@ -164,6 +173,15 @@ describe("confirmKoiboxSlot", () => {
       servicios: [501], estado: KOIBOX_STATUS.PENDING,
     });
     expect(await confirmKoiboxSlot(ids.loc, ids.svc, ids.lucia, at("10:00"), opts, NOW, koibox, load)).toBeNull();
+  });
+
+  it("con 'cualquiera' y una cuenta caída, asigna entre las demás; con la de esa cuenta, Koibox no responde", async () => {
+    const salonDown: SnapshotLoader = (a, f, t) =>
+      a === "salon" ? Promise.reject(new Error("Koibox respondió 403")) : load(a, f, t);
+    expect(await confirmKoiboxSlot(ids.loc, ids.svc, "any", at("11:00"), opts, NOW, koibox, salonDown)).toBe(ids.amanda);
+    await expect(
+      confirmKoiboxSlot(ids.loc, ids.svc, ids.lucia, at("11:00"), opts, NOW, koibox, salonDown),
+    ).rejects.toBeInstanceOf(KoiboxUnavailableError);
   });
 
   it("no vale para profesionales sin enlazar o de otro local", async () => {

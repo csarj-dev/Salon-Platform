@@ -237,6 +237,13 @@ export const salonConfigSchema = z
     branding: brandingSchema.optional(),
     theme: themeSchema.optional().transform((v) => themeSchema.parse(v ?? {})),
     contact: contactSchema.default({}),
+    // Buscadores y redes (lib/seo.ts). La descripción es la que sale bajo el título en Google y al
+    // compartir un enlace; sin ella, la genérica de messages (Metadata.description).
+    seo: z
+      .object({
+        description: localizedText.optional(),
+      })
+      .prefault({}),
     gallery: z.array(galleryItemSchema).default([]),
     hero: heroSchema.optional(),
     // Solo se usa en el alta del salón; después los locales se gestionan en la base de datos
