@@ -4,7 +4,7 @@
 import type { KoiboxApi } from "./client";
 import type { KoiboxSnapshot } from "./schedule";
 import { freesSlot } from "./statuses";
-import { refId } from "./types";
+import { refId, refText } from "./types";
 
 export async function loadKoiboxSnapshot(api: KoiboxApi, from: string, to: string): Promise<KoiboxSnapshot> {
   const [schedules, appointments, blocks] = await Promise.all([
@@ -19,7 +19,17 @@ export async function loadKoiboxSnapshot(api: KoiboxApi, from: string, to: strin
       const userId = refId(a.user);
       // Las anuladas o eliminadas no ocupan; sin hora de fin no sabemos cuánto ocupa
       if (userId === null || !a.hora_fin || freesSlot(refId(a.estado ?? null))) return [];
-      return [{ userId, date: a.fecha, start: a.hora_inicio, end: a.hora_fin }];
+      return [
+        {
+          userId,
+          date: a.fecha,
+          start: a.hora_inicio,
+          end: a.hora_fin,
+          id: a.id,
+          title: a.titulo,
+          client: refText(a.cliente ?? null) ?? undefined,
+        },
+      ];
     }),
     // Los bloqueos que no se repiten y son de antes del rango ya no afectan
     blocks: blocks

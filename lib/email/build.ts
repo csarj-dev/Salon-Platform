@@ -1,6 +1,6 @@
 import { createTranslator } from "next-intl";
 import { appUrl } from "../app-url";
-import { formatDateTime, formatPrice } from "../format";
+import { formatDateLong, formatDateTime, formatPrice } from "../format";
 import type { SalonConfig } from "../salon-config";
 import type { EmailMessage } from "./driver";
 import { buildIcs } from "./ics";
@@ -9,7 +9,8 @@ import { renderEmail, type EmailRow } from "./render";
 // Mensajes de la carpeta messages/ (se cargan por idioma, igual que hace la web)
 export type Messages = Record<string, unknown>;
 
-// deposit_saved: se le guardó el depósito al cobrarle el servicio entero en caja
+// deposit_saved: se le guardó el depósito al cobrarle el servicio entero en caja (o, si recepción
+// anuló la cita en Koibox, al decidir el equipo guardárselo)
 export type EmailKind = "confirmation" | "cancellation" | "reminder" | "rescheduled" | "deposit_saved";
 
 export type EmailData = {
@@ -28,8 +29,9 @@ export type EmailData = {
   staffName: string;
   priceCents: number;
   depositCents: number | null;
-  // Al anular: lo que se le guardó del depósito y hasta cuándo (null = nada)
-  savedDeposit?: { cents: number; expiresAt: Date } | null;
+  // Al anular: lo que se le guardó del depósito y hasta cuándo (null = nada).
+  // origin: "cancelled" (al anular) o "paid_in_full" (al cobrarle en caja el servicio entero)
+  savedDeposit?: { cents: number; expiresAt: Date; origin?: string } | null;
 };
 
 // El idioma guardado en la cita si el salón lo ofrece; si no, el del salón
@@ -109,7 +111,7 @@ export function buildAppointmentEmail(
       intro.push(
         t("cancellation.depositSaved", {
           amount: formatPrice(data.savedDeposit.cents, data.locale, config.currency),
-          date: formatDateTime(data.savedDeposit.expiresAt, data.locale, config.timezone),
+          date: formatDateLong(data.savedDeposit.expiresAt, data.locale, config.timezone),
         }),
       );
     } else if (data.depositCents !== null) {
@@ -130,11 +132,19 @@ export function buildAppointmentEmail(
     // Sin depósito guardado no hay nada que contar: se corta y queda como fallido en email_log
     if (!data.savedDeposit) throw new Error("La cita no tiene depósito guardado");
     const amount = formatPrice(data.savedDeposit.cents, data.locale, config.currency);
-    const date = formatDateTime(data.savedDeposit.expiresAt, data.locale, config.timezone);
+    const date = formatDateLong(data.savedDeposit.expiresAt, data.locale, config.timezone);
     const { html, text } = renderEmail({
       ...layoutBase,
       preheader: t("depositSaved.preheader", { amount, date }),
-      intro: [t("depositSaved.intro", { when, service: data.serviceName, amount, date })],
+      // Guardado al anular (la anuló recepción en Koibox) o al cobrarle en caja el servicio entero
+      intro: [
+        t(data.savedDeposit.origin === "cancelled" ? "depositSaved.introCancelled" : "depositSaved.intro", {
+          when,
+          service: data.serviceName,
+          amount,
+          date,
+        }),
+      ],
       rows: [],
       outro: [t("depositSaved.howTo")],
       button: { label: t("depositSaved.button"), url: `${base}/${data.locale}/services` },

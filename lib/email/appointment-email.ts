@@ -72,7 +72,7 @@ export async function loadEmailData(
 
   // Depósito guardado al anularla (puede haber uno por categoría: se suman; vale hasta el primero que caduque)
   const saved = await db
-    .select({ cents: depositCredit.amountCents, expiresAt: depositCredit.expiresAt })
+    .select({ cents: depositCredit.amountCents, expiresAt: depositCredit.expiresAt, origin: depositCredit.origin })
     .from(depositCredit)
     .where(eq(depositCredit.sourceAppointmentId, row.id));
   const savedDeposit =
@@ -80,6 +80,7 @@ export async function loadEmailData(
       ? {
           cents: saved.reduce((sum, s) => sum + s.cents, 0),
           expiresAt: new Date(Math.min(...saved.map((s) => s.expiresAt.getTime()))),
+          origin: saved[0].origin,
         }
       : null;
 

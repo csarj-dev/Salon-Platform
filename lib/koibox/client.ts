@@ -14,18 +14,22 @@ import {
   type RateLimiter,
 } from "./limits";
 import { phoneVariants, splitName, splitPhone } from "./phone";
-import type {
-  KoiboxAppointment,
-  KoiboxAppointmentInput,
-  KoiboxAppointmentPatch,
-  KoiboxAvailableTime,
-  KoiboxClient,
-  KoiboxClientInput,
-  KoiboxKeyInfo,
-  KoiboxPage,
-  KoiboxService,
-  KoiboxBlock,
-  KoiboxSchedule
+import {
+  refId,
+  type KoiboxAppointment,
+  type KoiboxAppointmentInput,
+  type KoiboxAppointmentPatch,
+  type KoiboxAvailableTime,
+  type KoiboxClient,
+  type KoiboxClientInput,
+  type KoiboxKeyInfo,
+  type KoiboxPage,
+  type KoiboxSale,
+  type KoiboxService,
+  type KoiboxBlock,
+  type KoiboxSchedule,
+  type KoiboxWebhook,
+  type KoiboxWebhookInput,
 } from "./types";
 
 export const KOIBOX_BASE_URL = "https://api.koibox.cloud/api";
@@ -57,6 +61,12 @@ export interface KoiboxApi {
   listAppointments(q: ListAppointmentsQuery): Promise<KoiboxAppointment[]>;
   listSchedules(): Promise<KoiboxSchedule[]>;
   listBlocks(q: { to: string }): Promise<KoiboxBlock[]>;
+  // Ventas de unas citas (por id de Koibox). Solo lectura.
+  listSales(appointmentIds: number[]): Promise<KoiboxSale[]>;
+  // Avisos (webhooks) de la cuenta: verlos, darlos de alta y borrarlos (db/koibox-webhooks.ts)
+  listWebhooks(): Promise<KoiboxWebhook[]>;
+  createWebhook(input: KoiboxWebhookInput): Promise<KoiboxWebhook>;
+  deleteWebhook(id: number): Promise<void>;
 }
 
 export type KoiboxClientOptions = {
@@ -209,7 +219,18 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
       }
     },
 
-    updateAppointment: (id, patch) => request<KoiboxAppointment>("PATCH", `/agenda/${id}/`, undefined, patch),
+    // Koibox no acepta un PATCH sin la hora de fin («La hora de fin es obligatoria en citas sin
+    // servicios combinados»), aunque solo cambie el estado o las observaciones. Si no viene, se lee la cita
+    // y se mandan su fecha, sus horas, su título y su profesional tal como están (no cambian). Título y
+    // profesional hoy no los exige, pero su documentación los marca como obligatorios.
+    async updateAppointment(id, patch) {
+      let body = patch;
+      if (patch.hora_fin === undefined) {
+        const current = await request<KoiboxAppointment>("GET", `/agenda/${id}/`);
+        body = { ...requiredOf(current), ...patch };
+      }
+      return request<KoiboxAppointment>("PATCH", `/agenda/${id}/`, undefined, body);
+    },
 
     listAppointments: ({ from, to, userIds, statuses }) =>
       listAll<KoiboxAppointment>("/agenda/", {
@@ -225,6 +246,25 @@ export function createKoiboxClient(opts: KoiboxClientOptions): KoiboxApi {
     // Bloqueos que empiezan hasta `to`. Pedimos también los antiguos porque uno que se
     // repite cada semana pudo crearse hace meses y seguir vigente.
     listBlocks: ({ to }) => listAll<KoiboxBlock>("/bloqueos/", { fecha__lte: to }),
+
+    async listSales(appointmentIds) {
+      if (appointmentIds.length === 0) return [];
+      return listAll<KoiboxSale>("/ventas/", { cita__id__in: appointmentIds });
+    },
+
+    // La documentación no dice si la lista va por páginas: se aceptan las dos formas
+    async listWebhooks() {
+      const data = await request<KoiboxWebhook[] | KoiboxPage<KoiboxWebhook>>("GET", "/webhook-subscriptions/", { limit: PAGE_SIZE });
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.results)) return data.results;
+      throw new KoiboxError("invalid_response", "La lista de webhooks no llegó como se esperaba", { detail: data });
+    },
+
+    createWebhook: (input) => request<KoiboxWebhook>("POST", "/webhook-subscriptions/", undefined, input),
+
+    async deleteWebhook(id) {
+      await request<unknown>("DELETE", `/webhook-subscriptions/${id}/`);
+    },
   };
 }
 
@@ -264,4 +304,18 @@ export async function findOrCreateClient(
     is_suscrito_encuestas: false,
   });
   return { client, created: true };
+}
+
+// Lo que Koibox pide en un PATCH (fecha, horas, título y profesional), tal como está en la cita
+function requiredOf(
+  a: KoiboxAppointment,
+): Pick<KoiboxAppointmentPatch, "fecha" | "hora_inicio" | "hora_fin" | "titulo" | "user"> {
+  const user = refId(a.user);
+  return {
+    fecha: a.fecha,
+    hora_inicio: a.hora_inicio,
+    ...(a.hora_fin ? { hora_fin: a.hora_fin } : {}),
+    ...(a.titulo ? { titulo: a.titulo } : {}),
+    ...(user !== null ? { user } : {}),
+  };
 }

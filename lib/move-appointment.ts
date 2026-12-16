@@ -11,6 +11,8 @@
 //      se recupera;
 //   2. guardar el cambio en nuestra base (con el id nuevo, y el viejo en koibox_previous_id/_account);
 //   3. anular la vieja en Koibox (si no se anuló ya en el paso 1); si falla, lo recoge el reintento.
+// Las creadas en Koibox y adoptadas en el panel (source = koibox) no: se cambia esa misma cita allí
+// (relocateInPlace), para no perder lo que apuntó recepción ni convertirla en «Reserva web».
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { z } from "zod";
@@ -24,6 +26,7 @@ import { confirmKoiboxSlot, KoiboxUnavailableError, type SnapshotLoader } from "
 import { isSlotConflict } from "./booking";
 import { koiboxPatchFor, webRefLine, type MovedBy } from "./koibox/booking";
 import type { KoiboxApi } from "./koibox/client";
+import { KoiboxError } from "./koibox/limits";
 import { freshKoiboxSnapshot } from "./koibox/snapshot-cache";
 import { freesSlot, KOIBOX_STATUS } from "./koibox/statuses";
 import { refId } from "./koibox/types";
@@ -66,6 +69,8 @@ async function loadAppointment(appointmentId: number) {
       staffId: appointment.staffId,
       locationId: appointment.locationId,
       serviceId: appointment.serviceId,
+      source: appointment.source,
+      rescheduledAt: appointment.rescheduledAt,
       koiboxAccount: appointment.koiboxAccount,
       koiboxAppointmentId: appointment.koiboxAppointmentId,
       koiboxPreviousId: appointment.koiboxPreviousId,
@@ -335,6 +340,13 @@ async function relocate(
     if (!cleaned.ok) return { ok: false, reason: "koibox_unavailable" };
   }
 
+  // Creada en Koibox: se cambia esa misma cita allí (null = la profesional nueva está en otra cuenta,
+  // y entonces se hace como con las de la web: otra cita en su cuenta y se anula esta)
+  if (inKoibox && appt.source === "koibox" && appt.koiboxPreviousId === null) {
+    const inPlace = await relocateInPlace(appt, to, config, opts);
+    if (inPlace) return inPlace;
+  }
+
   // 1. Con Koibox: la cita nueva allí, antes de tocar nuestra base
   let newKoiboxId: number | null = null;
   let newAccount: string | null = null;
@@ -352,7 +364,7 @@ async function relocate(
       // Koibox no deja dos citas solapadas de la misma profesional: se libera antes la vieja
       try {
         const current = await oldApi.getAppointment(oldId);
-        oldNotes = current?.notas;
+        oldNotes = current?.observaciones;
         const patch = current
           ? koiboxPatchFor({ kind: "moved", startsAt: to.startsAt, zone: config.timezone, by: opts.by }, current)
           : null;
@@ -454,14 +466,130 @@ async function relocate(
   return { ok: true, koibox: koibox ? "pending" : "none" };
 }
 
-// Si la cita nueva no entró en Koibox, se vuelve a poner la vieja como estaba (Pendiente y sus notas).
+// Cita creada en Koibox (adoptada): se mueve esa misma cita allí con un PATCH de fecha, horas y
+// profesional. Primero en nuestra base y después en Koibox: así, cuando llega el aviso de Koibox por
+// este cambio, ya coincide con lo nuestro y no se toma por un cambio de recepción (ni se manda otro
+// correo). Si Koibox no lo acepta, se deja aquí como estaba.
+// null: la profesional nueva no está en la misma cuenta de Koibox (no se puede mover allí).
+async function relocateInPlace(
+  appt: LoadedAppointment,
+  to: Relocation,
+  config: SalonConfig,
+  opts: { now: Date; apiFor: KoiboxApiFor; statuses: AppointmentStatus[] },
+): Promise<RelocateResult | null> {
+  const [member] = await db
+    .select({ account: staff.koiboxAccount, userId: staff.koiboxUserId })
+    .from(staff)
+    .where(eq(staff.id, to.staffId));
+  if (!member || member.account !== appt.koiboxAccount || member.userId === null) return null;
+  const koiboxUserId = member.userId;
+  const koiboxId = appt.koiboxAppointmentId!;
+  const api = opts.apiFor(appt.koiboxAccount!);
+  const start = DateTime.fromJSDate(to.startsAt, { zone: config.timezone });
+  const end = DateTime.fromJSDate(to.endsAt, { zone: config.timezone });
+  const place = {
+    fecha: start.toFormat("yyyy-MM-dd"),
+    hora_inicio: start.toFormat("HH:mm:ss"),
+    hora_fin: end.toFormat("HH:mm:ss"),
+    user: koiboxUserId,
+  };
+
+  // 1. Nuestra base
+  try {
+    const updated = await db
+      .update(appointment)
+      .set({
+        startsAt: to.startsAt,
+        endsAt: to.endsAt,
+        staffId: to.staffId,
+        rescheduledAt: opts.now,
+        koiboxSyncedAt: opts.now,
+        koiboxError: null,
+      })
+      .where(
+        and(
+          eq(appointment.id, appt.id),
+          inArray(appointment.status, opts.statuses),
+          eq(appointment.koiboxAppointmentId, koiboxId),
+        ),
+      )
+      .returning({ id: appointment.id });
+    if (updated.length === 0) return { ok: false, reason: "not_changeable" };
+  } catch (error) {
+    if (isSlotConflict(error)) return { ok: false, reason: "slot_taken" };
+    throw error;
+  }
+
+  // 2. La misma cita en Koibox
+  try {
+    await api.updateAppointment(koiboxId, place);
+  } catch (error) {
+    // Si se cortó, puede que sí llegara: se mira cómo está allí
+    const arrived = !(error instanceof KoiboxError && error.code === "bad_request") && (await isAt(api, koiboxId, place));
+    if (!arrived) {
+      console.error(`[koibox] cita ${appt.id}: Koibox no aceptó el cambio de la cita ${koiboxId}`, error);
+      await db
+        .update(appointment)
+        .set({ startsAt: appt.startsAt, endsAt: appt.endsAt, staffId: appt.staffId, rescheduledAt: appt.rescheduledAt })
+        .where(eq(appointment.id, appt.id));
+      const taken =
+        error instanceof KoiboxError &&
+        error.code === "bad_request" &&
+        (await busyInKoibox(api, koiboxId, place, config.timezone));
+      return { ok: false, reason: taken ? "slot_taken" : "koibox_unavailable" };
+    }
+  }
+
+  if (to.startsAt.getTime() !== appt.startsAt.getTime()) {
+    await db.delete(emailLog).where(and(eq(emailLog.appointmentId, appt.id), eq(emailLog.kind, "reminder")));
+  }
+  return { ok: true, koibox: "synced" };
+}
+
+type KoiboxPlace = { fecha: string; hora_inicio: string; hora_fin: string; user: number };
+
+// ¿Está ya la cita en ese sitio en Koibox? (tras un corte: el cambio pudo llegar)
+async function isAt(api: KoiboxApi, koiboxId: number, place: KoiboxPlace): Promise<boolean> {
+  try {
+    const current = await api.getAppointment(koiboxId);
+    return (
+      !!current &&
+      current.fecha === place.fecha &&
+      current.hora_inicio.slice(0, 5) === place.hora_inicio.slice(0, 5) &&
+      refId(current.user) === place.user
+    );
+  } catch {
+    return false;
+  }
+}
+
+// ¿Hay allí otra cita activa de esa profesional que pise la hora nueva? (Koibox no dice por qué
+// rechaza un cambio). Si no se puede mirar, se da por no ocupada.
+async function busyInKoibox(api: KoiboxApi, koiboxId: number, place: KoiboxPlace, zone: string): Promise<boolean> {
+  try {
+    const items = await api.listAppointments({ from: place.fecha, to: place.fecha, userIds: [place.user] });
+    const local = (fecha: string, hora: string) => DateTime.fromISO(`${fecha}T${hora}`, { zone }).toMillis();
+    const start = local(place.fecha, place.hora_inicio);
+    const end = local(place.fecha, place.hora_fin);
+    return items.some((a) => {
+      if (a.id === koiboxId || freesSlot(refId(a.estado ?? null)) || refId(a.user) !== place.user) return false;
+      const aStart = local(a.fecha, a.hora_inicio);
+      const aEnd = a.hora_fin ? local(a.fecha, a.hora_fin) : aStart;
+      return aStart < end && aEnd > start;
+    });
+  } catch {
+    return false;
+  }
+}
+
+// Si la cita nueva no entró en Koibox, se vuelve a poner la vieja como estaba (Pendiente y sus observaciones).
 // Si ni eso se puede, la cita queda sin enlace y con el error: el reintento la apuntará otra vez
 // como esté en nuestra base (que no ha cambiado). Nunca se queda sin cita.
 async function restoreOld(appointmentId: number, api: KoiboxApi, oldId: number, notes: string | null | undefined) {
   try {
     await api.updateAppointment(oldId, {
       estado: KOIBOX_STATUS.PENDING,
-      ...(notes != null ? { notas: notes } : {}),
+      ...(notes != null ? { observaciones: notes } : {}),
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -500,7 +628,7 @@ async function findMovedCopy(
         a.id !== oldKoiboxId &&
         !freesSlot(refId(a.estado)) &&
         a.hora_inicio.slice(0, 5) === time &&
-        (a.notas ?? "").split("\n")[0].trim() === webRefLine(appointmentId),
+        (a.observaciones ?? "").split("\n")[0].trim() === webRefLine(appointmentId),
     );
     return copy ? { id: copy.id, account: member.account } : null;
   } catch {

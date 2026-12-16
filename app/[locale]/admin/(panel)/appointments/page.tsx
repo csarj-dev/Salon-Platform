@@ -3,6 +3,7 @@ import type React from "react";
 import { io } from "next/cache";
 import { DateTime } from "luxon";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdoptKoiboxButton } from "@/components/admin/adopt-koibox-button";
 import { AppointmentDetail } from "@/components/admin/appointment-detail";
 import { KOIBOX_TONE, STATUS_TONE } from "@/components/admin/appointment-marks";
 import { MoveAppointmentForm } from "@/components/admin/move-appointment-form";
@@ -26,7 +27,9 @@ import { monthOfDay } from "@/lib/calendar";
 import { koiboxCardState } from "@/lib/koibox/card-state";
 import { writesToKoibox } from "@/lib/koibox-sync";
 import { AGENDA_STATUSES, BLOCK_STYLE, BLOCK_TONE, STRIPES, duration, isDay, navBase, positiveId } from "@/components/admin/agenda-ui";
-import { loadAgendaKoibox } from "@/lib/agenda-koibox";
+import { downAccountLabels, loadAgendaKoibox } from "@/lib/agenda-koibox";
+import { linkedKoiboxIds, previewKoiboxAppointment, type KoiboxAdoptPreview } from "@/lib/koibox-adopt";
+import { koiboxPanelApiFor } from "@/lib/koibox-sync";
 import { can } from "@/lib/permissions";
 import { loadSalonConfig } from "@/lib/salon-config";
 import { requireStaff } from "@/lib/session";
@@ -40,6 +43,8 @@ type SearchParams = {
   col?: string; // en el móvil, la profesional que se ve (una columna cada vez)
   new?: string; // «Nueva cita»: "1" desde el botón, o "<profesional>@<hora>" desde un hueco libre
   svc?: string; // «Nueva cita» desde «Buscar hueco» del Mes: los servicios ya elegidos, "30,31"
+  kx?: string; // cita creada en Koibox abierta en el panel lateral: su id de Koibox...
+  acc?: string; // ...y su cuenta
 };
 
 type Props = {
@@ -115,6 +120,27 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
     koibox: koiboxData,
   });
 
+  // Aviso si no responde la cuenta de alguna de las profesionales que se ven
+  const downLabels = downAccountLabels(config, koiboxDown, columns.map((c) => c.koiboxAccount));
+  const listOf = (items: string[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
+
+  // ---- Citas creadas en Koibox (no enlazadas a ninguna nuestra): se pintan en gris ----
+  const koiboxIdsByAccount = new Map<string, number[]>();
+  for (const c of columns) {
+    if (!c.koiboxAccount) continue;
+    koiboxIdsByAccount.set(c.koiboxAccount, [
+      ...(koiboxIdsByAccount.get(c.koiboxAccount) ?? []),
+      ...c.koiboxAppointments.map((a) => a.id),
+    ]);
+  }
+  const linkedByAccount = new Map(
+    await Promise.all(
+      [...koiboxIdsByAccount].map(async ([account, ids]) => [account, await linkedKoiboxIds(account, ids)] as const),
+    ),
+  );
+  const koiboxOnlyOf = (c: (typeof columns)[number]) =>
+    c.koiboxAccount ? c.koiboxAppointments.filter((a) => !linkedByAccount.get(c.koiboxAccount!)?.has(a.id)) : [];
+
   // En el móvil se ve una columna cada vez: la elegida, la de la cita abierta o la primera
   const focusId =
     columns.find((c) => c.staffId === positiveId(sp.col))?.staffId ??
@@ -124,7 +150,14 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
 
   // ---- La cita abierta en la ficha: los mismos datos que en la Lista ----
   const koibox = writesToKoibox(config);
-  const selectedRow = rows.find((r) => r.id === positiveId(sp.appt));
+  // La cita abierta suele estar en la agenda; si no (p. ej. se acaba de cancelar o caducó), se lee
+  // aparte: así la ficha sigue abierta y se ve cómo quedó
+  const apptId = positiveId(sp.appt);
+  const selectedRow =
+    rows.find((r) => r.id === apptId) ??
+    (apptId
+      ? (await listAppointments({ id: apptId, statuses: ["cancelled", "expired"], order: "asc", limit: 1 }))[0]
+      : undefined);
   const email = selectedRow
     ? ((await latestEmailByAppointment([selectedRow.id])).get(selectedRow.id) ?? null)
     : null;
@@ -136,6 +169,20 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
       ? (config.koibox.accounts[selectedRow.koiboxAccount]?.label ?? selectedRow.koiboxAccount)
       : null,
   };
+
+  // ---- Cita de Koibox abierta en el panel lateral: lo que dice Koibox ahora (una lectura) ----
+  const kxId = positiveId(sp.kx);
+  const kxAccount = sp.acc && config.koibox.accounts[sp.acc] ? sp.acc : null;
+  let kxPreview: KoiboxAdoptPreview | null | "failed" = null;
+  if (koibox && kxId && kxAccount && !selectedRow) {
+    try {
+      kxPreview = await previewKoiboxAppointment(kxAccount, kxId, config, { apiFor: koiboxPanelApiFor(config) });
+    } catch (error) {
+      console.error("[agenda] leer cita de Koibox", error);
+      kxPreview = "failed";
+    }
+  }
+  const kxOpen = Boolean(koibox && kxId && kxAccount && !selectedRow);
 
   // ---- «Nueva cita»: desde un hueco libre ("<profesional>@<hora>") o desde el botón ("1") ----
   const canCreate = can(role, "appointments.manage");
@@ -160,10 +207,12 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
   const newGap =
     newSlot?.time && newColumn ? (gapsOf(newColumn).find((g) => hhmm(g.start) === newSlot.time) ?? null) : null;
   const newAt = newSlot?.time ? localToInstant(date, newSlot.time, zone) : null;
-  // El local: el del filtro; si no, el del turno a esa hora; si solo hay uno, ese
+  // El local: el del filtro; si no, el del turno a esa hora, o el de su turno de ese día;
+  // si solo hay uno, ese. Si no, lo elige el panel (donde ella tenga más servicios).
   const newLocationId =
     locationId ??
     newColumn?.shifts.find((s) => newAt !== null && s.start <= newAt && newAt < s.end)?.locationId ??
+    newColumn?.shifts.find((s) => s.locationId)?.locationId ??
     (catalog?.locations.length === 1 ? catalog.locations[0].id : null);
 
   // ---- Medidas: 1 minuto = 1 px desde el inicio de la ventana ----
@@ -187,10 +236,15 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
     col: focusId && sp.col ? String(focusId) : null,
     appt: selectedRow ? String(selectedRow.id) : null,
     new: newSlot ? (sp.new ?? null) : null,
+    kx: kxOpen && kxId ? String(kxId) : null,
+    acc: kxOpen ? kxAccount : null,
   };
   const href = (changes: Partial<typeof current>) => {
     const q = new URLSearchParams();
-    for (const [key, value] of Object.entries({ ...current, ...changes })) if (value) q.set(key, value);
+    const next = { ...current, ...changes };
+    // Abrir una cita nuestra o «Nueva cita» cierra la de Koibox
+    if (changes.appt || changes.new) Object.assign(next, { kx: null, acc: null });
+    for (const [key, value] of Object.entries(next)) if (value) q.set(key, value);
     const qs = q.toString();
     return `/admin/appointments${qs ? `?${qs}` : ""}`;
   };
@@ -384,12 +438,18 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
             {t("legend.koiboxBlock")}
           </li>
         )}
+        {koiboxShifts && (
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden className={cn("size-3 rounded-sm border border-dashed border-foreground/40", BLOCK_STYLE)} />
+            {t("legend.koiboxAppt")}
+          </li>
+        )}
         {koiboxShifts && <li>{t("koiboxSource")}</li>}
       </ul>
 
-      {koiboxDown && (
+      {downLabels.length > 0 && (
         <p role="status" className="rounded-xl border-l-4 border-warning bg-warning/15 px-4 py-3 text-sm">
-          {t("koiboxDown")}
+          {t("koiboxDown", { accounts: listOf(downLabels) })}
         </p>
       )}
 
@@ -537,6 +597,43 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
                       />
                     )}
 
+                    {/* Citas creadas en Koibox: en gris; al pulsarlas, su panel para traerlas a la app */}
+                    {c.koiboxAccount &&
+                      placeInColumn(koiboxOnlyOf(c), view).map(({ item: k, top, height, lane, lanes }) => {
+                        const isOpen = kxOpen && k.id === kxId && c.koiboxAccount === kxAccount;
+                        const client = k.client ?? t("koiboxAppt.noClient");
+                        return (
+                          <Link
+                            key={`k${k.id}`}
+                            href={href({ kx: isOpen ? null : String(k.id), acc: isOpen ? null : c.koiboxAccount, appt: null, new: null })}
+                            scroll={false}
+                            aria-current={isOpen ? "true" : undefined}
+                            aria-label={t("koiboxAppt.block", { time: range(k), client, service: k.title ?? "" })}
+                            className={cn(
+                              "absolute z-10 flex flex-col overflow-hidden rounded-md border border-dashed border-foreground/40 px-2 py-1 text-left text-muted-foreground outline-none hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring",
+                              BLOCK_STYLE,
+                              isOpen && "ring-2 ring-foreground",
+                            )}
+                            style={{
+                              top,
+                              height,
+                              left: `calc(${(lane * 100) / lanes}% + 3px)`,
+                              width: `calc(${100 / lanes}% - 6px)`,
+                            }}
+                          >
+                            <span className="flex min-w-0 items-center gap-1.5 text-xs">
+                              <span className="font-medium tabular-nums">{time(k.start)}</span>
+                              <span className="rounded bg-foreground/10 px-1 text-[0.65rem] font-medium uppercase tracking-wide">
+                                {t("koiboxAppt.badge")}
+                              </span>
+                              {height < 46 && <span className="truncate font-medium text-foreground">· {client}</span>}
+                            </span>
+                            {height >= 46 && <span className="shrink-0 truncate text-sm font-medium text-foreground">{client}</span>}
+                            {height >= 62 && k.title && <span className="shrink-0 truncate text-xs">{k.title}</span>}
+                          </Link>
+                        );
+                      })}
+
                     {placeInColumn(mine, view).map(({ item: r, top, height, lane, lanes }) => {
                       const k = koibox ? koiboxCardState(r, now) : null;
                       const isSelected = r.id === selectedRow?.id;
@@ -637,6 +734,93 @@ async function AgendaContent({ locale, searchParams }: { locale: string; searchP
 
           {/* ---- «Nueva cita»: en el mismo sitio que la ficha ---- */}
           {newPanel}
+
+          {/* ---- Cita creada en Koibox: lo que dice Koibox y «Gestionar desde la app» ---- */}
+          {kxOpen && !newSlot && kxId && kxAccount && (
+            <aside
+              aria-label={t("koiboxAppt.panelLabel")}
+              className="space-y-3 rounded-xl border bg-card p-4 max-md:fixed max-md:inset-0 max-md:z-50 max-md:overflow-y-auto max-md:rounded-none max-md:border-0 xl:sticky xl:top-4 xl:w-[24rem] xl:shrink-0"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-xs text-muted-foreground">{t("koiboxAppt.reference", { id: kxId })}</p>
+                  {kxPreview && kxPreview !== "failed" ? (
+                    <>
+                      <h2 className="text-lg font-semibold">
+                        {range({ start: kxPreview.startsAt, end: kxPreview.endsAt })} · {kxPreview.title}
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        {kxPreview.staff ? t("koiboxAppt.with", { staff: kxPreview.staff.name }) : t("koiboxAppt.staffUnlinked")}
+                        {" · "}
+                        {accountLabel(kxAccount)}
+                      </p>
+                    </>
+                  ) : (
+                    <h2 className="text-lg font-semibold">{t("koiboxAppt.panelLabel")}</h2>
+                  )}
+                </div>
+                <Link
+                  href={href({ kx: null, acc: null })}
+                  scroll={false}
+                  aria-label={t("panel.close")}
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </Link>
+              </div>
+              {kxPreview === "failed" && <p className="text-sm text-danger">{t("koiboxAppt.readFailed")}</p>}
+              {kxPreview === null && <p className="text-sm text-muted-foreground">{t("koiboxAppt.missing")}</p>}
+              {kxPreview && kxPreview !== "failed" && (
+                <>
+                  <div className="space-y-0.5 border-t pt-3 text-sm">
+                    <p className="font-medium">{kxPreview.clientName || t("koiboxAppt.noClient")}</p>
+                    <p className="text-muted-foreground">
+                      {kxPreview.phone ? t("koiboxAppt.contact", { phone: kxPreview.phone }) : t("koiboxAppt.noPhone")}
+                      {kxPreview.email ? ` · ${kxPreview.email}` : ""}
+                    </p>
+                    {kxPreview.services.length > 0 && (
+                      <p className="text-muted-foreground">
+                        {t("koiboxAppt.services")}{" "}
+                        {kxPreview.services
+                          .map((s) =>
+                            s.serviceId === null
+                              ? t("koiboxAppt.serviceUnlinked", { name: s.name ?? `#${s.koiboxId}` })
+                              : (s.name ?? `#${s.koiboxId}`),
+                          )
+                          .join(", ")}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-3 border-t pt-3 text-sm">
+                    {kxPreview.already !== null ? (
+                      <>
+                        <p>{t("koiboxAppt.already", { id: kxPreview.already })}</p>
+                        <Link href={href({ appt: String(kxPreview.already) })} scroll={false} className={textAction()}>
+                          {t("koiboxAppt.openOurs", { id: kxPreview.already })}
+                        </Link>
+                      </>
+                    ) : kxPreview.gone ? (
+                      <p>{t("koiboxAppt.gone")}</p>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground">{t("koiboxAppt.intro")}</p>
+                        {canCreate && (
+                          <AdoptKoiboxButton
+                            account={kxAccount}
+                            koiboxAppointmentId={kxId}
+                            needsPhone={kxPreview.phone === null}
+                            openHref={href({ appt: "__ID__" })}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </aside>
+          )}
 
           {/* ---- Ficha de la cita: la MISMA que se despliega en la Lista ---- */}
           {selected && !newSlot && (

@@ -169,6 +169,8 @@ const paymentsSchema = z.object({
 // la clave nunca va aquí: `keyEnv` dice en qué variable de entorno está (en Vercel).
 export const KOIBOX_ACCOUNT_ID = /^[a-z][a-z0-9_-]{0,31}$/;
 
+const koiboxTagId = z.number().int().positive();
+
 const koiboxAccountSchema = z.object({
   label: z.string().min(1), // "Cuenta del salón", "Cuenta de Amanda"...
   keyEnv: z
@@ -182,6 +184,19 @@ const koiboxAccountSchema = z.object({
   // Quién cobra los depósitos de las citas de esta cuenta (un id de payments.collectors).
   // Sin esto, el cobrador por defecto.
   collector: collectorId.optional(),
+  // Id en esta cuenta de las etiquetas que pone la web en sus citas. Se crean a mano una vez en
+  // Koibox (Agenda → Ajustes → Etiquetas) con los nombres de WEB_TAG (lib/koibox/statuses.ts) y
+  // allí se ve su id. La que falte no se pone: las observaciones de la cita cuentan el pago igual.
+  tags: z
+    .object({
+      paymentPending: koiboxTagId,
+      depositPaid: koiboxTagId,
+      paidInFull: koiboxTagId,
+      depositSaved: koiboxTagId,
+    })
+    .partial()
+    .strict()
+    .optional(),
 });
 
 // De dónde salen los huecos de la reserva web:

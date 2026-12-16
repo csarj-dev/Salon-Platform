@@ -7,7 +7,7 @@
 // Por dentro guarda los datos con nombres nuestros; hacia fuera responde con los de Koibox.
 import { WEEKDAY_FIELDS, blockOccursOn, shiftsOn } from "./schedule";
 import { KOIBOX_STATUS, freesSlot } from "./statuses";
-import type { KoiboxAppointment, KoiboxBlock, KoiboxClient, KoiboxSchedule, KoiboxTag } from "./types";
+import type { KoiboxAppointment, KoiboxBlock, KoiboxClient, KoiboxSchedule } from "./types";
 
 // Profesional con su horario de siempre: de `from` a `to` los días `days` (1 = lunes).
 // Por defecto, de 09:00 a 20:00 de lunes a sábado.
@@ -35,6 +35,7 @@ export type FakeBlock = { userId: number; date: string; start: string; end: stri
 export type FakeSeed = {
   name?: string;
   centerId?: number;
+  tags?: { id: number; name: string }[]; // etiquetas creadas en el centro (solo para el nombre al leer)
   users: FakeUser[];
   services: FakeService[];
   clients?: KoiboxClient[];
@@ -52,8 +53,17 @@ type StoredAppointment = {
   clientId: number | null;
   serviceIds: number[];
   status: number;
-  notes: string;
-  tags: KoiboxTag[];
+  observations: string; // `observaciones`: de cada cita
+  tags: number[]; // ids de las etiquetas
+};
+
+// Venta de Koibox: aquí solo las crea el test (la API real no deja crearlas)
+export type FakeSale = {
+  appointmentId: number;
+  total: number; // euros
+  paymentMethod: number; // 8 = Online
+  rectified?: boolean;
+  rectifies?: number | null; // id de la venta que rectifica
 };
 
 type Center = {
@@ -62,6 +72,8 @@ type Center = {
   blocks: KoiboxBlock[];
   clients: KoiboxClient[];
   appointments: StoredAppointment[];
+  sales: (FakeSale & { id: number })[];
+  webhooks: { id: number; url: string; event: string; is_active: boolean; is_application_managed: boolean; managing_application: string }[];
   nextId: number;
   calls: number[]; // instantes de las últimas llamadas, para el límite
 };
@@ -119,13 +131,16 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       })),
       clients,
       appointments: [],
+      sales: [],
+      webhooks: [],
       nextId: Math.max(maxId + 1, opts.firstId ?? 1),
       calls: [],
     });
   }
 
   const failures: Failure[] = [];
-  const log: { method: string; path: string; search: string }[] = [];
+  // `body`: lo que se mandó (para comprobar qué campos lleva un PATCH)
+  const log: { method: string; path: string; search: string; body?: unknown }[] = [];
 
   function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
     return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -189,12 +204,24 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       fecha: a.date,
       hora_inicio: a.start,
       hora_fin: a.end,
-      notas: a.notes,
+      observaciones: a.observations,
+      // Como la API real: `notas` son las de la clienta (las mismas en todas sus citas)
+      notas: client?.notas ?? null,
       user: { value: a.userId, text: user?.name ?? "" },
-      cliente: client ? { value: client.id, text: [client.nombre, client.apellido1].filter(Boolean).join(" ") } : null,
+      // Como la API real: la clienta con su nombre y sus datos de contacto
+      cliente: client
+        ? {
+            value: client.id,
+            text: [client.nombre, client.apellido1].filter(Boolean).join(" "),
+            movil: client.movil ?? null,
+            prefijo_tel: client.prefijo_tel ?? null,
+            email: client.email ?? null,
+          }
+        : null,
       estado: { id: a.status, value: a.status, nombre: STATUS_LABEL[a.status] ?? "" },
       servicios: a.serviceIds.map((id) => ({ id, nombre: center.seed.services.find((s) => s.id === id)?.name ?? "" })),
-      tags: a.tags.map((t, i) => ({ id: i + 1, name: t.name })),
+      // Al leer, cada etiqueta como objeto con su id (la API real puede darlas así o como número)
+      tags: a.tags.map((id) => ({ id, name: center.seed.tags?.find((t) => t.id === id)?.name ?? `Etiqueta ${id}` })),
       venta: null,
       origen: "api",
     };
@@ -313,9 +340,15 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
         clientId,
         serviceIds: Array.isArray(services) ? services.map(Number) : services != null ? [Number(services)] : [],
         status,
-        notes: typeof input.notas === "string" ? input.notas : "",
-        tags: Array.isArray(input.tags) ? (input.tags as KoiboxTag[]).map((t) => ({ name: t.name })) : [],
+        observations: typeof input.observaciones === "string" ? input.observaciones : "",
+        tags: [],
       };
+      // Como la API real: `notas` al crear la cita se guardan en la clienta (y las ven todas sus citas)
+      const client = clientId !== null ? center.clients.find((c) => c.id === clientId) : undefined;
+      if (client && typeof input.notas === "string") client.notas = input.notas;
+      const tags = tagIdsIn(input.tags);
+      if (!tags.ok) return json(400, { tags: [tags.error] });
+      appointment.tags = tags.ids;
       if (toMinutes(appointment.end) <= toMinutes(appointment.start)) {
         return json(400, { hora_fin: ["Debe ser posterior al inicio."] });
       }
@@ -344,15 +377,90 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
       return page(url, items);
     }
 
+    // Avisos (webhooks): como la API real, solo https y los eventos que existen
+    if (path === "/webhook-subscriptions/" && method === "GET") {
+      return json(200, { count: center.webhooks.length, next: null, previous: null, results: center.webhooks });
+    }
+    if (path === "/webhook-subscriptions/" && method === "POST") {
+      const input = (body ?? {}) as Record<string, unknown>;
+      const url = typeof input.url === "string" ? input.url : "";
+      if (!url.startsWith("https://")) return json(400, { url: ["Koibox solo admite webhooks con protocolo seguro."] });
+      const events = ["CITA_CREATED", "CITA_UPDATED", "VENTA_CREATED", "VENTA_UPDATED", "CLIENTE_CREATED", "CLIENTE_UPDATED"];
+      if (typeof input.event !== "string" || !events.includes(input.event)) return json(400, { event: ["Evento no válido."] });
+      const hook = {
+        id: center.nextId++,
+        url,
+        event: input.event,
+        is_active: input.is_active !== false,
+        is_application_managed: input.is_application_managed === true,
+        managing_application: typeof input.managing_application === "string" ? input.managing_application : "",
+      };
+      center.webhooks.push(hook);
+      return json(201, hook);
+    }
+    const hookMatch = /^\/webhook-subscriptions\/(\d+)\/$/.exec(path);
+    if (hookMatch && method === "DELETE") {
+      const before = center.webhooks.length;
+      center.webhooks = center.webhooks.filter((w) => w.id !== Number(hookMatch[1]));
+      return center.webhooks.length < before ? new Response(null, { status: 204 }) : json(404, { detail: "No encontrado." });
+    }
+
+    if (method === "GET" && path === "/ventas/") {
+      const one = url.searchParams.get("cita__id");
+      const ids = [...list(url.searchParams.get("cita__id__in")), ...(one ? [one] : [])].map(Number);
+      const items = center.sales
+        .filter((s) => ids.length === 0 || ids.includes(s.appointmentId))
+        .map((s) => ({
+          id: s.id,
+          total: s.total,
+          forma_pago: { value: s.paymentMethod, text: s.paymentMethod === 8 ? "Online" : "Otra" },
+          is_pagada: true,
+          is_rectificada: s.rectified ?? false,
+          venta_original_rectificar: s.rectifies ?? null,
+          cita: s.appointmentId,
+        }));
+      return page(url, items);
+    }
+
     const one = /^\/agenda\/(\d+)\/$/.exec(path);
     if (one) {
       const appointment = center.appointments.find((a) => a.id === Number(one[1]));
       if (!appointment) return json(404, { detail: "No encontrado." });
       if (method === "GET") return json(200, toKoibox(center, appointment));
       if (method === "PATCH") {
-        const patch = (body ?? {}) as { estado?: number; notas?: string; tags?: KoiboxTag[] };
+        const patch = (body ?? {}) as {
+          titulo?: string;
+          user?: number;
+          fecha?: string;
+          hora_inicio?: string;
+          hora_fin?: string;
+          estado?: number;
+          observaciones?: string;
+          tags?: unknown;
+        };
+        // Como la API real: sin la hora de fin no acepta el cambio, aunque sea solo del estado
+        if (typeof patch.hora_fin !== "string") {
+          return json(400, { non_field_errors: ["La hora de fin es obligatoria en citas sin servicios combinados"] });
+        }
+        const tags = patch.tags === undefined ? null : tagIdsIn(patch.tags);
+        if (tags && !tags.ok) return json(400, { tags: [tags.error] });
+        const start = patch.hora_inicio ? withSeconds(patch.hora_inicio) : appointment.start;
+        const end = withSeconds(patch.hora_fin);
+        if (toMinutes(end) <= toMinutes(start)) return json(400, { hora_fin: ["Debe ser posterior al inicio."] });
         const nextStatus = patch.estado;
         if (nextStatus !== undefined && !STATUS_LABEL[nextStatus]) return json(400, { estado: ["Estado no válido."] });
+        const userId = patch.user === undefined ? appointment.userId : Number(patch.user);
+        if (!center.seed.users.some((u) => u.id === userId)) return json(400, { user: ["Usuario no válido."] });
+        // Cambiarla de hora, de día o de profesional: como al crearla, no puede pisar otra cita
+        const where = { userId, date: patch.fecha ?? appointment.date, start, end };
+        const relocated =
+          where.userId !== appointment.userId ||
+          where.date !== appointment.date ||
+          where.start !== appointment.start ||
+          where.end !== appointment.end;
+        if (relocated && !freesSlot(nextStatus ?? appointment.status) && overlaps(center, where, appointment.id)) {
+          return json(400, { non_field_errors: ["La profesional ya tiene una cita a esa hora."] });
+        }
         // Reactivar una cita anulada no puede pisar otra
         if (
           nextStatus !== undefined &&
@@ -363,8 +471,13 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
           return json(400, { non_field_errors: ["La profesional ya tiene una cita a esa hora."] });
         }
         if (nextStatus !== undefined) appointment.status = nextStatus;
-        if (patch.notas !== undefined) appointment.notes = patch.notas;
-        if (patch.tags !== undefined) appointment.tags = patch.tags.map((t) => ({ name: t.name }));
+        if (patch.titulo !== undefined) appointment.title = patch.titulo;
+        appointment.userId = userId;
+        if (patch.fecha !== undefined) appointment.date = patch.fecha;
+        appointment.start = start;
+        appointment.end = end;
+        if (patch.observaciones !== undefined) appointment.observations = patch.observaciones;
+        if (tags) appointment.tags = tags.ids;
         return json(200, toKoibox(center, appointment));
       }
     }
@@ -375,7 +488,8 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
   const fakeFetch = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
     const method = (init.method ?? "GET").toUpperCase();
-    log.push({ method, path: url.pathname, search: url.search });
+    const sent = typeof init.body === "string" && init.body ? JSON.parse(init.body) : undefined;
+    log.push({ method, path: url.pathname, search: url.search, ...(sent !== undefined ? { body: sent } : {}) });
 
     const key = new Headers(init.headers).get("X-Koibox-Key");
     if (!key) {
@@ -392,8 +506,7 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
     const failure = failures.shift();
     if (failure) return json(failure.status, failure.body ?? { detail: "Fallo simulado" }, failure.headers);
 
-    const body = typeof init.body === "string" && init.body ? JSON.parse(init.body) : undefined;
-    return handle(method, url, body, center);
+    return handle(method, url, sent, center);
   };
 
   return {
@@ -404,6 +517,14 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
     },
     // Llamadas recibidas, en orden (para comprobar qué se pidió)
     calls: log,
+    // Apunta una venta en un centro (como haría recepción en la caja). Devuelve su id.
+    addSale(key: string, sale: FakeSale): number {
+      const c = centers.get(key);
+      if (!c) throw new Error(`No hay centro con la clave ${key}`);
+      const id = c.nextId++;
+      c.sales.push({ ...sale, id });
+      return id;
+    },
     // Datos de un centro, para mirarlos en los tests
     center(key: string) {
       const c = centers.get(key);
@@ -414,6 +535,19 @@ export function createFakeKoibox(centersByKey: Record<string, FakeSeed>, opts: F
 }
 
 export type FakeKoibox = ReturnType<typeof createFakeKoibox>;
+
+// Etiquetas que llegan al crear o cambiar una cita: como la API real, solo ids (números).
+// Un objeto da el mismo error que da Koibox.
+function tagIdsIn(value: unknown): { ok: true; ids: number[] } | { ok: false; error: string } {
+  if (value == null) return { ok: true, ids: [] };
+  if (!Array.isArray(value)) return { ok: false, error: "Se esperaba una lista de elementos." };
+  if (value.some((v) => typeof v === "object" && v !== null)) {
+    return { ok: false, error: "Tipo incorrecto. Se esperaba valor de clave primaria y se recibió dict." };
+  }
+  const ids = value.map(Number);
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0)) return { ok: false, error: "Clave primaria inválida." };
+  return { ok: true, ids };
+}
 
 // "10:00" -> "10:00:00"
 function withSeconds(t: string): string {

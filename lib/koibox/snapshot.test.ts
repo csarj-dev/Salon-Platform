@@ -49,8 +49,9 @@ describe("loadKoiboxSnapshot", () => {
       [11, null, null],
       [11, "45", "2026"],
     ]);
-    // La anulada no ocupa hueco
-    expect(s.appointments).toEqual([{ userId: 11, date: "2026-11-04", start: "10:00:00", end: "11:00:00" }]);
+    // La anulada no ocupa hueco. Con su id, título y clienta, para la agenda del panel
+    expect(s.appointments).toMatchObject([{ userId: 11, date: "2026-11-04", start: "10:00:00", end: "11:00:00" }]);
+    expect(s.appointments[0]).toMatchObject({ id: expect.any(Number), title: booking.titulo });
     expect(s.blocks.map((b) => [b.date, b.recurrence])).toEqual([
       ["2026-10-05", "week_1___"],
       ["2026-11-03", "none"],

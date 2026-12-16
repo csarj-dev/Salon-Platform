@@ -145,7 +145,7 @@ describe("moveAppointment con Koibox", () => {
     expect(r.koiboxAppointmentId).not.toBe(koiboxId);
     expect(r.koiboxPreviousId).toBeNull();
     expect(inKoibox(koiboxId)).toMatchObject({ estado: { value: KOIBOX_STATUS.CANCELLED } });
-    expect(inKoibox(koiboxId).notas).toMatch(/Cambiada de hora desde la web al 02\/11 16:00$/);
+    expect(inKoibox(koiboxId).observaciones).toMatch(/Cambiada de hora desde la web al 02\/11 16:00$/);
     expect(inKoibox(r.koiboxAppointmentId!)).toMatchObject({ hora_inicio: "16:00:00", estado: { value: KOIBOX_STATUS.PENDING } });
   });
 
@@ -157,25 +157,26 @@ describe("moveAppointment con Koibox", () => {
     expect([r.startsAt, r.endsAt]).toEqual([at("10:30"), at("11:30")]);
     expect(r.koiboxPreviousId).toBeNull(); // la vieja ya se anuló antes de crear la nueva
     expect(inKoibox(koiboxId)).toMatchObject({ estado: { value: KOIBOX_STATUS.CANCELLED } });
-    expect(inKoibox(koiboxId).notas).toMatch(/Cambiada de hora desde la web al 02\/11 10:30$/);
+    expect(inKoibox(koiboxId).observaciones).toMatch(/Cambiada de hora desde la web al 02\/11 10:30$/);
     expect(inKoibox(r.koiboxAppointmentId!)).toMatchObject({ hora_inicio: "10:30:00", estado: { value: KOIBOX_STATUS.PENDING } });
   });
 
   it("si pisa la suya y Koibox rechaza la nueva, recupera la vieja como estaba", async () => {
     const { id, koiboxId } = await bookInKoibox("10:00");
-    const notesBefore = inKoibox(koiboxId).notas;
+    const notesBefore = inKoibox(koiboxId).observaciones;
     const rejecting: KoiboxApiFor = () => ({
       ...api,
       createAppointment: async () => {
         throw new KoiboxError("bad_request", "La profesional ya tiene una cita a esa hora.");
       },
     });
-    expect(await move(id, "10:30", { apiFor: rejecting })).toEqual({ ok: false, reason: "slot_taken" });
+    // Koibox dijo que no, pero en Koibox no hay nada a esa hora: no es «ocupado», es un fallo
+    expect(await move(id, "10:30", { apiFor: rejecting })).toEqual({ ok: false, reason: "koibox_unavailable" });
 
     const r = await row(id);
     expect([r.startsAt, r.koiboxAppointmentId, r.koiboxError]).toEqual([at("10:00"), koiboxId, null]);
     expect(inKoibox(koiboxId)).toMatchObject({ estado: { value: KOIBOX_STATUS.PENDING } });
-    expect(inKoibox(koiboxId).notas).toBe(notesBefore);
+    expect(inKoibox(koiboxId).observaciones).toBe(notesBefore);
   });
 
   it("si la hora nueva está ocupada en Koibox, no se toca nada", async () => {
@@ -198,7 +199,7 @@ describe("moveAppointment con Koibox", () => {
         throw new KoiboxError("bad_request", "La profesional ya tiene una cita a esa hora.");
       },
     });
-    expect(await move(id, "16:00", { apiFor: rejecting })).toEqual({ ok: false, reason: "slot_taken" });
+    expect(await move(id, "16:00", { apiFor: rejecting })).toEqual({ ok: false, reason: "koibox_unavailable" });
     const r = await row(id);
     expect([r.startsAt, r.koiboxAppointmentId, r.koiboxError]).toEqual([at("10:00"), koiboxId, null]);
     expect(inKoibox(koiboxId)).toMatchObject({ estado: { value: KOIBOX_STATUS.PENDING } });

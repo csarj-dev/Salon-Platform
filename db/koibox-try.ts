@@ -82,11 +82,16 @@ async function main() {
 
       console.log(`\nCitas del ${date} (${appointments.length}):`);
       for (const a of appointments) {
-        const tags = (a.tags ?? []).map((t) => t.name).join(", ");
+        // Cada etiqueta con su id (es lo que pide el config: koibox.accounts.<cuenta>.tags)
+        const tags = (a.tags ?? [])
+          .map((t) => (typeof t === "number" ? `#${t}` : t.name ? `${t.name} #${t.id ?? "?"}` : `#${t.id ?? "?"}`))
+          .join(", ");
         console.log(
           `  ${a.id}  ${a.hora_inicio.slice(0, 5)}–${a.hora_fin?.slice(0, 5) ?? "?"}  ${refText(a.user) ?? refId(a.user)}  ` +
             `estado ${refId(a.estado ?? null) ?? "?"}  ${a.titulo}${tags ? `  [${tags}]` : ""}`,
         );
+        // Las observaciones de la cita (lo que escribe la web), una línea por dato
+        for (const line of (a.observaciones ?? "").split("\n").filter((l) => l.trim())) console.log(`      │ ${line}`);
       }
     } catch (error) {
       if (error instanceof KoiboxError && error.code === "forbidden") {

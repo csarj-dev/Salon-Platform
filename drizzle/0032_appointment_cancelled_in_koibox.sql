@@ -1,0 +1,1 @@
+ALTER TABLE "appointment" ADD COLUMN "cancelled_in_koibox_at" timestamp with time zone;

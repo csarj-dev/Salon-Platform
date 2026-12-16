@@ -1,0 +1,46 @@
+# Los crons cada 15 minutos (Koibox al día y recordatorios).
+# En el plan gratuito de Vercel los crons de vercel.json solo pueden ir una vez al día
+# (allí quedan como red de seguridad), así que el ritmo de 15 minutos lo pone GitHub.
+# Con Vercel Pro se puede volver a */15 en vercel.json y borrar este archivo.
+#
+# Necesita, en GitHub → Settings → Secrets and variables → Actions:
+#   - Secret   CRON_SECRET: el mismo valor que la variable CRON_SECRET de Vercel
+#   - Variable CRON_URL:    la URL pública del despliegue, sin barra final (p. ej. https://the-room-demo.vercel.app)
+# Sin alguno de los dos, el workflow no llama a nada y termina bien.
+#
+# GitHub solo ejecuta los "schedule" desde la rama por defecto (master), y puede retrasarlos
+# unos minutos cuando va cargado.
+name: Crons
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: # para lanzarlo a mano desde la pestaña Actions
+
+concurrency:
+  group: crons
+  cancel-in-progress: false
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar a los crons
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CRON_URL: ${{ vars.CRON_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$CRON_URL" ]; then
+            echo "Falta CRON_SECRET o CRON_URL: no se llama a nada."
+            exit 0
+          fi
+          status=0
+          for path in /api/cron/koibox /api/cron/reminders; do
+            code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 120 \
+              -H "Authorization: Bearer $CRON_SECRET" "$CRON_URL$path") || code=000
+            echo "$path → $code"
+            head -c 600 /tmp/out.json 2>/dev/null; echo
+            [ "$code" = "200" ] || status=1
+          done
+          exit $status

@@ -14,6 +14,8 @@ export const appointmentStatus = pgEnum("appointment_status", [
 ]);
 export const appointmentSource = pgEnum("appointment_source", [
   "web", "phone", "whatsapp",
+  // Creada en Koibox (recepción) y traída al panel con «Gestionar desde la app»
+  "koibox",
 ]);
 
 // Una foto es un archivo en el almacenamiento (la clave) más sus medidas.
@@ -342,6 +344,15 @@ export const appointment = pgTable(
     cancelledBy: text("cancelled_by").references(() => user.id, { onDelete: "set null" }),
     // Motivo opcional al cancelar (texto libre, corto)
     cancelReason: text("cancel_reason"),
+    // La anularon en Koibox (recepción) y lo leímos de allí: cuándo lo vimos. El dinero no se toca
+    // solo: si tenía el depósito pagado, el equipo decide en el panel si se devuelve o se guarda.
+    cancelledInKoiboxAt: timestamp("cancelled_in_koibox_at", { withTimezone: true }),
+    // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí: cuándo lo vimos
+    movedInKoiboxAt: timestamp("moved_in_koibox_at", { withTimezone: true }),
+    // Qué cambió esa vez en Koibox: "time" (hora o día), "staff" (profesional) o "both"
+    movedInKoiboxChange: text("moved_in_koibox_change"),
+    // La marcaron en Koibox como realizada o «perdida» (no vino) y lo leímos de allí: cuándo lo vimos
+    statusFromKoiboxAt: timestamp("status_from_koibox_at", { withTimezone: true }),
     // Identificador secreto para la página de confirmación (/booking/confirmed/<token>)
     publicToken: uuid("public_token").notNull().defaultRandom().unique(),
     // Copia de la cita en Koibox: en qué cuenta está y con qué id.
@@ -452,6 +463,14 @@ export const payment = pgTable(
     refundedAt: timestamp("refunded_at", { withTimezone: true }),
     // Quién del equipo hizo la devolución (auditoría). null = un script, o se borró ese usuario.
     refundedBy: text("refunded_by").references(() => user.id, { onDelete: "set null" }),
+    // Cuadre con Koibox (lib/koibox-sales.ts): lo que vimos la última vez en sus ventas, cuándo y
+    // con qué venta. Ver SaleCheck en lib/koibox/sales.ts.
+    koiboxCheck: text("koibox_check"),
+    koiboxCheckedAt: timestamp("koibox_checked_at", { withTimezone: true }),
+    koiboxSaleId: integer("koibox_sale_id"),
+    // Marcado a mano como cuadrado en Koibox (para lo que la lectura no ve, p. ej. una venta «Mixto»)
+    reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+    reconciledBy: text("reconciled_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     index("payment_appointment_idx").on(t.appointmentId),
@@ -465,6 +484,10 @@ export const payment = pgTable(
       sql`${t.status} = 'created' OR ${t.notifiedAt} IS NOT NULL`,
     ),
     check("payment_refunded_has_time", sql`${t.status} <> 'refunded' OR ${t.refundedAt} IS NOT NULL`),
+    check(
+      "payment_koibox_check_valid",
+      sql`${t.koiboxCheck} IS NULL OR ${t.koiboxCheck} IN ('online', 'not_online', 'no_sale', 'refund_pending', 'refund_done')`,
+    ),
   ],
 );
 

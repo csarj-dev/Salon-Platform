@@ -4,13 +4,14 @@ import type { EmailStatusInfo } from "@/lib/email/email-status";
 import type { KoiboxCardState } from "@/lib/koibox/card-state";
 import { KOIBOX_TONE } from "@/components/admin/appointment-marks";
 import { CancelButton } from "@/components/admin/cancel-button";
+import { CheckKoiboxButton } from "@/components/admin/check-koibox-button";
 import { KeepDepositButton } from "@/components/admin/keep-deposit-button";
 import { RefundButton } from "@/components/admin/refund-button";
 import { textAction } from "@/components/admin/panel-ui";
 import { ResendEmailButton } from "@/components/admin/resend-email-button";
 import { RetryKoiboxButton } from "@/components/admin/retry-koibox-button";
 import { ValidateButton } from "@/components/admin/validate-button";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatDateLong, formatDateTime, formatPrice } from "@/lib/format";
 import { koiboxWorkKey } from "@/lib/koibox/card-state";
 import { paymentsForAppointment } from "@/lib/payments-db";
 import { depositPaidAt, depositsSavedFrom, depositsUsedBy, savedDepositExpiry } from "@/lib/deposit-credits";
@@ -37,6 +38,13 @@ export type AppointmentDetailData = {
   cancelledAt?: Date | null;
   cancelReason?: string | null;
   cancelledByName?: string | null;
+  // La anuló recepción en Koibox y lo leímos de allí (lib/koibox-changes.ts)
+  cancelledInKoiboxAt?: Date | null;
+  // La cambiaron de hora (o de profesional) en Koibox y lo leímos de allí
+  movedInKoiboxAt?: Date | null;
+  movedInKoiboxChange?: string | null; // qué cambió allí: "time", "staff" o "both"
+  // La marcaron en Koibox como realizada o «no vino» y lo leímos de allí
+  statusFromKoiboxAt?: Date | null;
   validatedByName?: string | null;
   depositTermsAcceptedAt?: Date | null; // casilla «el depósito no se devuelve» (reserva web)
   rescheduledAt?: Date | null;
@@ -73,6 +81,8 @@ type Props = {
 };
 
 const URGENT_MS = 3 * 3_600_000;
+// «Comprobar en Koibox» también en las recién pasadas (como FINISHED_LOOKBACK_MS de lib/koibox-changes.ts)
+const CHECK_PAST_MS = 2 * 86_400_000;
 const sectionLabel = "text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase";
 
 // La ficha de una cita: lo que se sabe de ella y lo que se puede hacer.
@@ -107,6 +117,8 @@ export async function AppointmentDetail({
   ]);
 
   const fmt = (d: Date) => formatDateTime(d, locale, zone);
+  // Hasta cuándo vale un depósito guardado: meses vista, con el año
+  const day = (d: Date) => formatDateLong(d, locale, zone);
   const waKey =
     data.status === "expired" ? "contactExpired" : data.status === "pending_deposit" ? "contactPending" : "contactGeneric";
   // Con un depósito guardado de esta cita sin usar, el WhatsApp le cuenta eso (como el correo)
@@ -118,7 +130,7 @@ export async function AppointmentDetail({
           salon: salonName,
           id: data.id,
           amount: formatPrice(savedLive.reduce((sum, s) => sum + s.amountCents, 0), locale, currency),
-          date: fmt(new Date(Math.min(...savedLive.map((s) => s.expiresAt.getTime())))),
+          date: day(new Date(Math.min(...savedLive.map((s) => s.expiresAt.getTime())))),
         })
       : tWa(waKey, { name: data.clientName, salon: salonName, id: data.id, service: data.serviceName, when: fmt(data.startsAt) });
   const whatsappHref = buildWhatsAppLink(toWhatsAppNumber(data.clientPhone, phoneCountryCode), whatsappText);
@@ -136,19 +148,19 @@ export async function AppointmentDetail({
     (data.status === "cancelled" || (data.status === "booked" && data.startsAt.getTime() > now));
   const showNoEmail = data.hasEmail === false && (data.status === "booked" || data.status === "cancelled");
 
-  // «Guardar el depósito» al cobrar en caja el servicio entero: cita ya empezada, depósito pagado,
-  // sin devolver y sin nada guardado todavía
+  // «Guardar el depósito»: depósito pagado, sin devolver y sin nada guardado todavía, y además
+  // - al cobrar en caja el servicio entero: cita ya empezada;
+  // - o la anuló recepción en Koibox: el equipo decide si se le guarda (o se le devuelve)
   const savedConfig = config.booking.deposit.saved;
+  const cancelledInKoibox = data.status === "cancelled" && !!data.cancelledInKoiboxAt;
+  const depositUndecided =
+    data.depositCents !== null && paidAt !== null && saved.length === 0 && !payments.some((p) => p.status === "refunded");
+  // Sin `actionable`: este botón es justo para citas que ya han empezado (o anuladas)
   const showKeepAtTill =
-    actionable &&
     canValidate &&
     savedConfig !== undefined &&
-    (data.status === "booked" || data.status === "completed") &&
-    data.depositCents !== null &&
-    paidAt !== null &&
-    saved.length === 0 &&
-    !payments.some((p) => p.status === "refunded") &&
-    data.startsAt.getTime() <= now;
+    depositUndecided &&
+    (((data.status === "booked" || data.status === "completed") && data.startsAt.getTime() <= now) || cancelledInKoibox);
 
   // Líneas de detalle: depósito, quién validó, cambios, cancelación, correo
   const lines: ReactNode[] = [];
@@ -217,10 +229,10 @@ export async function AppointmentDetail({
         {s.usedAt && s.usedAppointmentId !== null
           ? t("savedDeposit.used", { amount: money(s.amountCents), id: s.usedAppointmentId })
           : s.expiresAt.getTime() <= now
-            ? t("savedDeposit.expired", { amount: money(s.amountCents), date: fmt(s.expiresAt) })
+            ? t("savedDeposit.expired", { amount: money(s.amountCents), date: day(s.expiresAt) })
             : s.origin === "paid_in_full"
-              ? t("savedDeposit.keptAtTill", { amount: money(s.amountCents), date: fmt(s.expiresAt) })
-              : t("savedDeposit.kept", { amount: money(s.amountCents), date: fmt(s.expiresAt) })}
+              ? t("savedDeposit.keptAtTill", { amount: money(s.amountCents), date: day(s.expiresAt) })
+              : t("savedDeposit.kept", { amount: money(s.amountCents), date: day(s.expiresAt) })}
       </p>,
     );
   }
@@ -228,17 +240,54 @@ export async function AppointmentDetail({
     lines.push(<p key="terms">{t("depositTermsAccepted", { date: fmt(data.depositTermsAcceptedAt) })}</p>);
   }
   if (data.validatedByName) lines.push(<p key="validated">{t("validatedBy", { name: data.validatedByName })}</p>);
-  if (data.rescheduledAt) lines.push(<p key="moved">{t("rescheduledAt", { date: fmt(data.rescheduledAt) })}</p>);
-  if (data.status === "cancelled" && data.cancelledAt) {
+  if (data.rescheduledAt) {
+    // El último cambio de hora se hizo en Koibox (lo dice la marca, que se pone a la vez)
+    const inKoibox = data.movedInKoiboxAt && data.movedInKoiboxAt.getTime() === data.rescheduledAt.getTime();
     lines.push(
-      <p key="cancelled">
-        {data.cancelledByName
-          ? t("cancelledBy", { name: data.cancelledByName, date: fmt(data.cancelledAt) })
-          : t("cancelledNoAuthor", { date: fmt(data.cancelledAt) })}
+      <p key="moved">
+        {inKoibox
+          ? t(
+              data.movedInKoiboxChange === "staff"
+                ? "movedInKoiboxStaff"
+                : data.movedInKoiboxChange === "both"
+                  ? "movedInKoiboxBoth"
+                  : "movedInKoibox",
+              { date: fmt(data.rescheduledAt) },
+            )
+          : t("rescheduledAt", { date: fmt(data.rescheduledAt) })}
       </p>,
     );
   }
-  if (data.cancelReason) lines.push(<p key="reason">{t("reason", { reason: data.cancelReason })}</p>);
+  if (data.statusFromKoiboxAt && (data.status === "completed" || data.status === "no_show")) {
+    lines.push(
+      <p key="finished">
+        {data.status === "no_show"
+          ? t("noShowInKoibox", { date: fmt(data.statusFromKoiboxAt) })
+          : t("completedInKoibox", { date: fmt(data.statusFromKoiboxAt) })}
+      </p>,
+    );
+  }
+  if (data.status === "cancelled" && data.cancelledAt) {
+    lines.push(
+      <p key="cancelled">
+        {cancelledInKoibox && data.cancelledInKoiboxAt
+          ? t("cancelledInKoibox", { date: fmt(data.cancelledInKoiboxAt) })
+          : data.cancelledByName
+            ? t("cancelledBy", { name: data.cancelledByName, date: fmt(data.cancelledAt) })
+            : t("cancelledNoAuthor", { date: fmt(data.cancelledAt) })}
+      </p>,
+    );
+  }
+  // Anulada en Koibox: el motivo ya lo dice la línea de arriba
+  if (data.cancelReason && !cancelledInKoibox) lines.push(<p key="reason">{t("reason", { reason: data.cancelReason })}</p>);
+  // El dinero no se tocó al leer la anulación: que se vea que falta decidirlo
+  if (cancelledInKoibox && depositUndecided) {
+    lines.push(
+      <p key="decide" className="font-medium text-danger">
+        {t("koiboxDecideDeposit")}
+      </p>,
+    );
+  }
   if (data.email) {
     const kind = t(`email.kinds.${data.email.kind}`);
     lines.push(
@@ -272,6 +321,13 @@ export async function AppointmentDetail({
         {k.kind === "missing" && <p className="text-muted-foreground">{tK("missingText")}</p>}
       </div>
       {canRetryKoibox && k.kind !== "synced" && <RetryKoiboxButton appointmentId={data.id} />}
+      {/* ¿La anuló, la cambió o la marcó como «no vino» recepción en Koibox? Sin esperar al cron
+          (cada 15 minutos). También en las de los últimos 2 días, que es cuando se marca si vino */}
+      {canRetryKoibox &&
+        k.kind === "synced" &&
+        !k.cancelled &&
+        (data.status === "booked" || data.status === "pending_deposit") &&
+        data.startsAt.getTime() > now - CHECK_PAST_MS && <CheckKoiboxButton appointmentId={data.id} />}
     </div>
   );
 
@@ -289,8 +345,9 @@ export async function AppointmentDetail({
       {showKeepAtTill && savedConfig && data.depositCents !== null && (
         <KeepDepositButton
           appointmentId={data.id}
+          variant={cancelledInKoibox ? "cancelled" : "till"}
           amount={money(data.depositCents)}
-          until={fmt(savedDepositExpiry(new Date(now), savedConfig.months, zone))}
+          until={day(savedDepositExpiry(new Date(now), savedConfig.months, zone))}
         />
       )}
       {showCancel && (

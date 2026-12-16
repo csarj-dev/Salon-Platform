@@ -136,6 +136,14 @@ describe("depósito guardado al cobrar el servicio entero", () => {
     expect(build("deposit_saved", { ...withSaved, locale: "en" }, en).subject).toBe("We've saved your deposit · The Room");
   });
 
+  it("guardado al anularla (la anuló recepción en Koibox): no dice que pagó el servicio entero", () => {
+    const saved = { ...withSaved, savedDeposit: { ...withSaved.savedDeposit!, origin: "cancelled" } };
+    const mail = build("deposit_saved", saved);
+    expect(mail.text).toContain("quedó anulada");
+    expect(mail.text).not.toContain("pagado entero");
+    expect(build("deposit_saved", withSaved).text).toContain("pagado entero");
+  });
+
   it("sin depósito guardado no se manda", () => {
     expect(() => build("deposit_saved")).toThrow();
   });

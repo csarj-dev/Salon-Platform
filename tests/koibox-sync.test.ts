@@ -5,13 +5,13 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, pgClient } from "../db";
 import {
   appointment, client, koiboxServiceMap, location, locationService, schedule,
-  service, staff, staffService, timeOff,
+  service, staff, staffService, timeOff, payment
 } from "../db/schema";
 import { createAppointment, type BookingOptions } from "../lib/booking";
 import { createKoiboxClient, type KoiboxApi } from "../lib/koibox/client";
 import { createFakeKoibox, type FakeKoibox } from "../lib/koibox/fake";
-import { RateLimiter } from "../lib/koibox/limits";
-import { KOIBOX_STATUS, WEB_TAG } from "../lib/koibox/statuses";
+import { KoiboxError, RateLimiter } from "../lib/koibox/limits";
+import { KOIBOX_STATUS, tagId } from "../lib/koibox/statuses";
 import {
   applyKoiboxChange,
   findPendingKoiboxWork,
@@ -23,6 +23,8 @@ import {
   type KoiboxApiFor,
 } from "../lib/koibox-sync";
 import { salonConfigSchema } from "../lib/salon-config";
+import { checkKoiboxSales } from "../lib/koibox-sales";
+import { listWebPayments, setPaymentsReconciled } from "../lib/web-payments";
 
 const config = salonConfigSchema.parse({
   name: "Salón de prueba",
@@ -30,6 +32,20 @@ const config = salonConfigSchema.parse({
   locales: ["es"],
   defaultLocale: "es",
   booking: { availability: "koibox" },
+  koibox: {
+    accounts: {
+      salon: {
+        label: "Salón",
+        keyEnv: "KOIBOX_KEY_SALON",
+        // Ids de las etiquetas de la web en esta cuenta
+        tags: { paymentPending: 605, depositPaid: 606, paidInFull: 607, depositSaved: 608 },
+      },
+    },
+  },
+});
+// La misma cuenta sin los ids de las etiquetas (aún no creadas en Koibox)
+const configNoTags = salonConfigSchema.parse({
+  ...config,
   koibox: { accounts: { salon: { label: "Salón", keyEnv: "KOIBOX_KEY_SALON" } } },
 });
 
@@ -159,7 +175,7 @@ describe("pushAppointmentToKoibox", () => {
       hora_inicio: "10:00:00",
       hora_fin: "11:00:00",
       estado: { value: KOIBOX_STATUS.PENDING },
-      notas: `Reserva web #${id}\nClienta: Laura Gómez\nCorreo: laura@example.com`,
+      observaciones: `Reserva web #${id}\nClienta: Laura Gómez\nCorreo: laura@example.com`,
       tags: [],
     });
     const newClient = fake.center("salon").clients.find((c) => c.movil === "600111222");
@@ -187,15 +203,23 @@ describe("pushAppointmentToKoibox", () => {
     expect(fake.center("salon").clients).toHaveLength(1);
   });
 
-  it("con depósito: etiqueta de pago pendiente y el plazo en las notas", async () => {
+  it("con depósito: etiqueta de pago pendiente y el plazo en las observaciones", async () => {
     const id = await book("10:00", undefined, { serviceId: ids.lifting });
     expect((await row(id)).status).toBe("pending_deposit");
     await pushAppointmentToKoibox(id, config, { apiFor, now: NOW });
 
     const [created] = inKoibox();
-    expect(created.tags?.map((t) => t.name)).toEqual([WEB_TAG.PAYMENT_PENDING]);
+    expect(created.tags?.map(tagId)).toEqual([605]); // «Web · pago pendiente»
     // Plazo: 24 h desde la reserva (29/10 10:00 en Canarias)
-    expect(created.notas).toMatch(/\nDepósito 15,00 € pendiente de pago hasta el 30\/10 10:00$/);
+    expect(created.observaciones).toMatch(/\nDepósito 15,00 € pendiente de pago hasta el 30\/10 10:00$/);
+  });
+
+  it("cuenta sin los ids de las etiquetas: la cita va sin etiqueta y la nota cuenta el depósito", async () => {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    expect(await pushAppointmentToKoibox(id, configNoTags, { apiFor, now: NOW })).toMatchObject({ ok: true });
+    const [created] = inKoibox();
+    expect(created.tags).toEqual([]);
+    expect(created.observaciones).toMatch(/Depósito 15,00 € pendiente de pago/);
   });
 
   it("profesional sin enlazar: no llama a Koibox y guarda el motivo", async () => {
@@ -220,6 +244,20 @@ describe("pushAppointmentToKoibox", () => {
     expect(saved.koiboxAppointmentId).toBeNull();
     expect(saved.koiboxError).toMatch(/Koibox respondió 400/);
     expect(r).toMatchObject({ ok: false, outcome: "rejected", taken: true });
+  });
+
+  it("si Koibox la rechaza por otra cosa y el hueco sigue libre, no es «ocupado»", async () => {
+    // Como el 30-nov con la cuenta real: un dato que Koibox no acepta (entonces, las etiquetas)
+    const rejecting: KoiboxApiFor = () => ({
+      ...api,
+      createAppointment: async () => {
+        throw new KoiboxError("bad_request", "Koibox respondió 400 a POST /api/agenda/: {\"tags\":[\"Tipo incorrecto.\"]}");
+      },
+    });
+    const id = await book("10:00");
+    const r = await pushAppointmentToKoibox(id, config, { apiFor: rejecting, now: NOW });
+    expect(r).toMatchObject({ ok: false, outcome: "rejected", taken: false });
+    expect((await row(id)).koiboxError).toMatch(/Tipo incorrecto/);
   });
 
   it("si se corta al crear la cita, no se sabe si llegó; el reintento la encuentra y no la duplica", async () => {
@@ -294,7 +332,37 @@ describe("applyKoiboxChange", () => {
       ok: true,
       applied: true,
     });
-    expect(inKoibox()[0].tags?.map((t) => t.name)).toEqual([WEB_TAG.DEPOSIT_PAID]);
+    expect(inKoibox()[0].tags?.map(tagId)).toEqual([606]); // «Web · depósito pagado»
+  });
+
+  it("pagada con tarjeta: nota con el pedido; la devolución la lleva el reintento y quita la etiqueta", async () => {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    await pushAppointmentToKoibox(id, config, { apiFor, now: NOW });
+    const before = new Date(NOW.getTime() - 60_000);
+    const [p] = await db
+      .insert(payment)
+      .values({
+        appointmentId: id, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+        orderCode: "1234Sync0001", amountCents: 1500, status: "paid", notifiedAt: before,
+      })
+      .returning({ id: payment.id });
+    await db.update(appointment).set({ status: "booked", depositPaidAt: before }).where(eq(appointment.id, id));
+
+    await applyKoiboxChange(id, { kind: "deposit_paid" }, config, { apiFor, now: NOW });
+    expect(inKoibox()[0].tags?.map(tagId)).toEqual([606]); // «Web · depósito pagado»
+    expect(inKoibox()[0].observaciones).toMatch(/\nDepósito 15,00 € pagado online con tarjeta · pedido 1234Sync0001 · TPV .+ · pruebas$/);
+
+    // Se devuelve: el cron ve que a Koibox le falta y lo lleva
+    const later = new Date(NOW.getTime() + 3_600_000);
+    await db.update(payment).set({ status: "refunded", refundedAt: later }).where(eq(payment.id, p.id));
+    const pending = await findPendingKoiboxWork(new Date(later.getTime() + 60_000));
+    expect(pending.find((w) => w.id === id)?.work).toEqual({ kind: "change", change: { kind: "payments" } });
+    await syncPendingKoibox(config, { apiFor, now: new Date(later.getTime() + 60_000) });
+    expect(inKoibox()[0].tags ?? []).toEqual([]);
+    expect(inKoibox()[0].observaciones).toMatch(
+      /\nDepósito 15,00 € devuelto a la tarjeta el \d{2}\/\d{2}\/\d{4} · pedido 1234Sync0001 · hacer la venta rectificativa en Koibox/,
+    );
+    expect((await findPendingKoiboxWork(new Date(later.getTime() + 120_000))).find((w) => w.id === id)).toBeUndefined();
   });
 
   it("cancelada por la clienta: 'anulada por el usuario'; repetirlo no hace nada", async () => {
@@ -351,6 +419,18 @@ describe("pushNewWebBooking", () => {
     });
     // El hueco queda libre en nuestra base: se puede volver a reservar
     await expect(book("10:00")).resolves.toBeGreaterThan(id);
+  });
+
+  it("si Koibox la rechaza con el hueco libre, se anula con error de servidor (no «ocupado»)", async () => {
+    const rejecting: KoiboxApiFor = () => ({
+      ...api,
+      createAppointment: async () => {
+        throw new KoiboxError("bad_request", "Koibox respondió 400 a POST /api/agenda/");
+      },
+    });
+    const id = await book("10:00");
+    expect(await pushNewWebBooking(id, config, { apiFor: rejecting, now: NOW })).toEqual({ ok: false, reason: "server" });
+    expect((await row(id)).status).toBe("cancelled");
   });
 
   it("si falla por otra cosa (p. ej. sin enlazar), también se anula, con error de servidor", async () => {
@@ -419,7 +499,7 @@ describe("syncPendingKoibox", () => {
     expect(s).toEqual({ expired: 1, checked: 1, fixed: 1, failed: [] });
     expect((await row(id)).status).toBe("expired");
     expect(inKoibox()[0]).toMatchObject({ estado: { value: KOIBOX_STATUS.CANCELLED } });
-    expect(inKoibox()[0].notas).toMatch(/Anulada: no se pagó el depósito a tiempo$/);
+    expect(inKoibox()[0].observaciones).toMatch(/Anulada: no se pagó el depósito a tiempo$/);
 
     expect(await syncPendingKoibox(config, { apiFor, now: later(26) })).toMatchObject({ checked: 0 });
   });
@@ -490,5 +570,105 @@ describe("syncPendingKoibox", () => {
     expect(await syncPendingKoibox(local, { apiFor, now: NOW })).toEqual({
       disabled: true, expired: 0, checked: 0, fixed: 0, failed: [],
     });
+  });
+});
+
+
+describe("checkKoiboxSales", () => {
+  const AFTER = new Date(`${MON}T12:00:00Z`); // la cita de las 10:00 ya pasó
+  const salesCalls = () => fake.calls.filter((c) => c.path.endsWith("/ventas/")).length;
+
+  // Cita en Koibox con el depósito pagado (o devuelto) con tarjeta
+  async function paidInKoibox(order: string, status: "paid" | "refunded" = "paid") {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    await pushAppointmentToKoibox(id, config, { apiFor, now: NOW });
+    await db.update(appointment).set({ status: "booked", depositPaidAt: NOW }).where(eq(appointment.id, id));
+    const [p] = await db
+      .insert(payment)
+      .values({
+        appointmentId: id, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+        orderCode: order, amountCents: 1500, status, notifiedAt: NOW, refundedAt: status === "refunded" ? NOW : null,
+      })
+      .returning({ id: payment.id });
+    return { paymentId: p.id, koiboxId: (await row(id)).koiboxAppointmentId as number };
+  }
+  const paymentRow = async (paymentId: number) =>
+    (await db.select().from(payment).where(eq(payment.id, paymentId)))[0];
+
+  it("sin venta y luego con venta «Online»: queda cuadrada y no se vuelve a preguntar", async () => {
+    const a = await paidInKoibox("1234Sale0001");
+    expect(await checkKoiboxSales(config, { apiFor, now: AFTER })).toEqual({ checked: 1, settled: 0, failed: [] });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("no_sale");
+
+    const saleId = fake.addSale("salon", { appointmentId: a.koiboxId, total: 15, paymentMethod: 8 });
+    expect(await checkKoiboxSales(config, { apiFor, now: AFTER })).toEqual({ checked: 1, settled: 1, failed: [] });
+    expect(await paymentRow(a.paymentId)).toMatchObject({ koiboxCheck: "online", koiboxSaleId: saleId, koiboxCheckedAt: AFTER });
+
+    const before = salesCalls();
+    expect(await checkKoiboxSales(config, { apiFor, now: AFTER })).toEqual({ checked: 0, settled: 0, failed: [] });
+    expect(salesCalls()).toBe(before);
+  });
+
+  it("cobrada en efectivo en Koibox: falta apuntarla como «Online»", async () => {
+    const a = await paidInKoibox("1234Sale0002");
+    fake.addSale("salon", { appointmentId: a.koiboxId, total: 60, paymentMethod: 1 });
+    await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("not_online");
+  });
+
+  it("devuelto: falta la rectificativa hasta que recepción la hace", async () => {
+    const a = await paidInKoibox("1234Sale0003", "refunded");
+    const saleId = fake.addSale("salon", { appointmentId: a.koiboxId, total: 15, paymentMethod: 8 });
+    await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("refund_pending");
+    fake.addSale("salon", { appointmentId: a.koiboxId, total: -15, paymentMethod: 8, rectifies: saleId });
+    await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBe("refund_done");
+  });
+
+  it("una cita que aún no ha empezado no se mira, y con la agenda en local no hace nada", async () => {
+    await paidInKoibox("1234Sale0004");
+    expect(await checkKoiboxSales(config, { apiFor, now: NOW })).toEqual({ checked: 0, settled: 0, failed: [] });
+    const local = { ...config, booking: { ...config.booking, availability: "local" as const } };
+    expect(await checkKoiboxSales(local, { apiFor, now: AFTER })).toEqual({ disabled: true, checked: 0, settled: 0, failed: [] });
+  });
+
+  it("si Koibox falla, lo cuenta y no toca los pagos", async () => {
+    const a = await paidInKoibox("1234Sale0005");
+    fake.failNext(403);
+    const s = await checkKoiboxSales(config, { apiFor, now: AFTER });
+    expect(s).toMatchObject({ checked: 0, settled: 0 });
+    expect(s.failed).toHaveLength(1);
+    expect((await paymentRow(a.paymentId)).koiboxCheck).toBeNull();
+  });
+});
+
+
+describe("listWebPayments y la marca a mano", () => {
+  const week = { from: new Date(`${MON}T00:00:00Z`), to: new Date("2026-11-09T00:00:00Z") };
+
+  it("lista los pagos de las citas de la semana con su cuadre; marcar y desmarcar a mano", async () => {
+    const id = await book("10:00", undefined, { serviceId: ids.lifting });
+    const [p] = await db
+      .insert(payment)
+      .values({
+        appointmentId: id, collector: "salon", environment: "test", merchantCode: "999008881", terminal: 1,
+        orderCode: "1234List0001", amountCents: 1500, status: "paid", notifiedAt: NOW, koiboxCheck: "no_sale",
+      })
+      .returning({ id: payment.id });
+
+    const [r] = await listWebPayments(week);
+    expect(r).toMatchObject({
+      paymentId: p.id, status: "paid", amountCents: 1500, orderCode: "1234List0001", check: "no_sale",
+      appointmentId: id, clientName: "Laura Gómez", serviceName: "Lifting de pestañas", test: true,
+      inKoibox: false, reconciledAt: null,
+    });
+    expect(await listWebPayments(week, { collector: "otro" })).toEqual([]);
+    expect(await listWebPayments({ from: week.to, to: new Date("2026-11-16T00:00:00Z") })).toEqual([]);
+
+    expect(await setPaymentsReconciled([p.id], true, null, NOW)).toBe(1);
+    expect((await listWebPayments(week))[0].reconciledAt).toEqual(NOW);
+    expect(await setPaymentsReconciled([p.id], false, null, NOW)).toBe(1);
+    expect((await listWebPayments(week))[0].reconciledAt).toBeNull();
   });
 });

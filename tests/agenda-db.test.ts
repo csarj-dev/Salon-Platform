@@ -187,13 +187,28 @@ describe("loadAgendaColumns en modo Koibox", () => {
     try {
       const withAppt: KoiboxSnapshot = {
         ...snapshot,
-        appointments: [{ userId: 101, date: MONDAY, start: "10:00:00", end: "11:00:00" }],
+        appointments: [
+          { userId: 101, date: MONDAY, start: "10:00:00", end: "11:00:00", id: 4001, title: "Laminado", client: "Marta" },
+          // Una foto guardada antes en la caché, sin id: ocupa, pero no se pinta como cita de Koibox
+          { userId: 101, date: MONDAY, start: "12:00:00", end: "12:30:00" },
+        ],
       };
       const cols = await loadAgendaColumns({ date: MONDAY, zone: ZONE, koibox: { accounts, snapshots: { salon: withAppt } } });
       const anaCol = cols.find((c) => c.staffName === "Ana")!;
       expect(anaCol.koiboxAccount).toBe("salon");
       expect(anaCol.koiboxBusy.map((b) => [b.start.toISOString(), b.end.toISOString()])).toEqual([
         ["2026-11-16T10:00:00.000Z", "2026-11-16T11:00:00.000Z"],
+        ["2026-11-16T12:00:00.000Z", "2026-11-16T12:30:00.000Z"],
+      ]);
+      // Sus citas de Koibox, con lo que hace falta para pintarlas en la agenda
+      expect(anaCol.koiboxAppointments).toEqual([
+        {
+          id: 4001,
+          title: "Laminado",
+          client: "Marta",
+          start: new Date("2026-11-16T10:00:00.000Z"),
+          end: new Date("2026-11-16T11:00:00.000Z"),
+        },
       ]);
     } finally {
       await linkAna(null, null);

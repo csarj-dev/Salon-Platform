@@ -23,7 +23,7 @@ function storageImagePatterns(): RemotePattern[] {
 
 const nextConfig: NextConfig = {
   /* config options here */
-  allowedDevOrigins: ["**.devtunnels.ms"],
+  allowedDevOrigins: ["**.devtunnels.ms", "**.trycloudflare.com"],
     experimental: {
     agentFeedback: true,
     serverActions: {
