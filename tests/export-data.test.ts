@@ -14,6 +14,7 @@ const config = salonConfigSchema.parse({
   defaultLocale: "es",
   contact: { whatsapp: "34600000000" },
   payments: { defaultCollector: "salon", collectors: { salon: { label: "Salón" } } },
+  booking: {},
 });
 
 async function wipe() {
