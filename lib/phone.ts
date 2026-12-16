@@ -30,3 +30,12 @@ export function phoneLookupKeys(raw: string, countryCode: string): string[] {
   if (prefix) keys.push(number); // nacional, sin prefijo
   return [...new Set(keys)];
 }
+
+// Para enseñar o exportar: «641 983 016» si es del país del salón; si no, «00 447700900123»
+// (con espacios: Excel no lo convierte en número ni pierde el «+» o los ceros de delante)
+export function displayPhone(phone: string, countryCode: string): string {
+  const canonical = normalizePhone(phone, countryCode);
+  const { number, prefix } = splitPhone(canonical, countryCode);
+  if (prefix) return /^\d{9}$/.test(number) ? number.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3") : number;
+  return `00 ${number}`;
+}

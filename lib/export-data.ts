@@ -5,7 +5,10 @@ import { DateTime } from "luxon";
 import { db } from "../db";
 import { appointment, client, depositCredit, location, serviceCategory, staff } from "../db/schema";
 import { joinServiceNames, serviceNamesFor } from "./appointment-services";
+import { salonCollectors } from "./collectors";
 import { csvMoney, toCsv } from "./csv";
+import { displayPhone } from "./phone";
+import type { SalonConfig } from "./salon-config";
 
 // Estados de la cita tal como se entienden en el salón
 const STATUS: Record<string, string> = {
@@ -21,8 +24,12 @@ const ORIGIN: Record<string, string> = { cancelled: "Anuló a tiempo", paid_in_f
 
 export type ExportFile = { name: string; rows: number; content: string };
 
-export async function buildExport(opts: { zone: string; now: Date; defaultLocale: string }): Promise<ExportFile[]> {
-  const when = (d: Date | null) => (d ? DateTime.fromJSDate(d, { zone: opts.zone }).toFormat("yyyy-MM-dd HH:mm") : "");
+export async function buildExport(config: SalonConfig, now: Date): Promise<ExportFile[]> {
+  const when = (d: Date | null) => (d ? DateTime.fromJSDate(d, { zone: config.timezone }).toFormat("yyyy-MM-dd HH:mm") : "");
+  const phone = (p: string) => displayPhone(p, config.phoneCountryCode);
+  // Quién cobra, con su nombre del config («Cuenta de Amanda») en vez del id interno
+  const { byId } = salonCollectors(config);
+  const collector = (id: string) => byId.get(id)?.label ?? id;
 
   const [clients, appts, credits] = await Promise.all([
     db
@@ -69,13 +76,13 @@ export async function buildExport(opts: { zone: string; now: Date; defaultLocale
       .from(depositCredit)
       .innerJoin(client, eq(client.id, depositCredit.clientId))
       .leftJoin(serviceCategory, eq(serviceCategory.id, depositCredit.categoryId))
-      .where(and(isNull(depositCredit.usedAt), gt(depositCredit.expiresAt, opts.now)))
+      .where(and(isNull(depositCredit.usedAt), gt(depositCredit.expiresAt, now)))
       .orderBy(asc(depositCredit.expiresAt)),
   ]);
 
   const names = await serviceNamesFor(
     appts.map((a) => a.id),
-    { locale: opts.defaultLocale, defaultLocale: opts.defaultLocale },
+    { locale: config.defaultLocale, defaultLocale: config.defaultLocale },
   );
 
   return [
@@ -84,7 +91,7 @@ export async function buildExport(opts: { zone: string; now: Date; defaultLocale
       rows: clients.length,
       content: toCsv(
         ["id", "nombre", "movil", "email", "acepto_privacidad"],
-        clients.map((c) => [c.id, c.name, c.phone, c.email, when(c.consentAt)]),
+        clients.map((c) => [c.id, c.name, phone(c.phone), c.email, when(c.consentAt)]),
       ),
     },
     {
@@ -109,7 +116,7 @@ export async function buildExport(opts: { zone: string; now: Date; defaultLocale
       content: toCsv(
         ["id", "clienta_id", "clienta", "movil", "importe", "categoria", "cobra", "por_que", "cita_de_origen", "guardado", "caduca"],
         credits.map((c) => [
-          c.id, c.clientId, c.clientName, c.clientPhone, csvMoney(c.amountCents), c.categoryName, c.collector,
+          c.id, c.clientId, c.clientName, phone(c.clientPhone), csvMoney(c.amountCents), c.categoryName, collector(c.collector),
           ORIGIN[c.origin] ?? c.origin, c.sourceAppointmentId, when(c.createdAt), when(c.expiresAt),
         ]),
       ),

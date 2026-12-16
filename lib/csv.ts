@@ -5,9 +5,16 @@ const SEP = ";";
 
 export type CsvValue = string | number | null | undefined;
 
+// Un texto que empieza por = + - @ Excel lo trata como fórmula: un nombre escrito en la web
+// («=HYPERLINK(…)») se ejecutaría al abrirlo. Se le pone delante un apóstrofo, como recomienda
+// OWASP («CSV injection»). Los números (también los negativos, «-15,00») se dejan.
+function safe(s: string): string {
+  return /^[=+\-@\t\r]/.test(s) && !/^-?\d+(,\d+)?$/.test(s) ? `'${s}` : s;
+}
+
 function cell(v: CsvValue): string {
   if (v === null || v === undefined) return "";
-  const s = String(v);
+  const s = typeof v === "number" ? String(v) : safe(v);
   return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
