@@ -7,6 +7,11 @@
     "location": "{name}: address, opening hours and directions. Book your appointment online."
   },
   "Home": {
+    "from": "From {price}",
+    "meetTeam": "Meet the team",
+    "instagram": "More on Instagram @{handle}",
+    "ctaTitle": "Book your appointment in a minute",
+    "ctaText": "Choose the service, the professional and the time. We send you the confirmation straight away.",
     "tagline": "Brow and lash care with personal attention",
     "book": "Book now",
     "featuredTitle": "Our services",
@@ -174,6 +179,7 @@
     }
   },
   "Footer": {
+    "tagline": "Book online, instant confirmation.",
     "contact": "Contact",
     "legal": "Legal information"
   },
@@ -270,6 +276,7 @@
     "pickAnother": "Choose another time"
   },
   "Showcase": {
+    "bookHere": "Book here",
     "book": "Book now",
     "whatsappBook": "Book on WhatsApp",
     "whatsappConsult": "Ask on WhatsApp",

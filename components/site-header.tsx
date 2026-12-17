@@ -42,7 +42,7 @@ export async function SiteHeader({ name, branding, action }: Props) {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-6">
+      <div className="mx-auto flex h-14 max-w-[75rem] items-center justify-between px-5 md:h-[4.5rem] md:px-8">
         <Link href="/" aria-label={name} className="flex items-center">
           <BrandLogo branding={branding} name={name} className="h-7 w-auto" />
         </Link>

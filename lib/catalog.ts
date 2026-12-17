@@ -245,6 +245,11 @@ export type FeaturedService = {
   photoId: number | null;
   slug: string | null;
   hasDetail: boolean;
+  category: string | null; // nombre de su categoría en el idioma pedido
+  requiresConsultation: boolean;
+  // Precio más bajo y más alto entre los locales activos que lo ofrecen (con el precio propio del
+  // local si lo tiene): si son distintos, la portada pone «Desde …»
+  priceCents: { min: number; max: number };
 };
 
 // Servicios destacados de la portada: marcados como `featured` y ofrecidos en algún
@@ -261,6 +266,8 @@ export async function listFeaturedServices(
       sortOrder: service.sortOrder,
       photoId: service.photoId,
       slug: service.slug,
+      categoryId: service.categoryId,
+      requiresConsultation: service.requiresConsultation,
     })
     .from(service)
     .innerJoin(locationService, eq(locationService.serviceId, service.id))
@@ -270,6 +277,46 @@ export async function listFeaturedServices(
     .limit(limit);
 
   if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const categoryIds = [...new Set(rows.map((r) => r.categoryId).filter((id): id is number => id !== null))];
+
+  // Precio en cada local activo (el del local si lo tiene) y el nombre de cada categoría
+  const [offers, categories, categoryNames] = await Promise.all([
+    db
+      .select({ serviceId: service.id, base: service.priceCents, own: locationService.priceCents })
+      .from(locationService)
+      .innerJoin(service, eq(service.id, locationService.serviceId))
+      .innerJoin(location, eq(location.id, locationService.locationId))
+      .where(and(inArray(locationService.serviceId, ids), eq(location.active, true))),
+    categoryIds.length
+      ? db.select().from(serviceCategory).where(inArray(serviceCategory.id, categoryIds))
+      : Promise.resolve([]),
+    categoryIds.length
+      ? db
+          .select()
+          .from(serviceCategoryTranslation)
+          .where(
+            and(
+              inArray(serviceCategoryTranslation.categoryId, categoryIds),
+              inArray(serviceCategoryTranslation.locale, [...new Set([locale, defaultLocale])]),
+            ),
+          )
+      : Promise.resolve([]),
+  ]);
+  const categoryName = (id: number | null) => {
+    const c = categories.find((x) => x.id === id);
+    if (!c) return null;
+    return pickTranslation(
+      categoryNames.filter((t) => t.categoryId === c.id).map((t) => ({ locale: t.locale, name: t.name, description: null })),
+      locale,
+      defaultLocale,
+      c.name,
+    ).name;
+  };
+  const priceOf = (id: number) => {
+    const prices = offers.filter((o) => o.serviceId === id).map((o) => o.own ?? o.base);
+    return { min: Math.min(...prices), max: Math.max(...prices) };
+  };
 
   const translations = await db
     .select()
@@ -293,6 +340,9 @@ export async function listFeaturedServices(
     photoId: r.photoId,
     slug: r.slug,
     hasDetail: detail.get(r.id) ?? false,
+    category: categoryName(r.categoryId),
+    requiresConsultation: r.requiresConsultation,
+    priceCents: priceOf(r.id),
   }));
 }
 

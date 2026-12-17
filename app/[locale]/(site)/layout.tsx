@@ -42,6 +42,8 @@ export default async function SiteLayout({ children, params }: Props) {
       {children}
       <SiteFooter
         name={config.name}
+        branding={config.branding}
+        tagline={config.hero?.title?.[locale] ?? config.hero?.title?.[config.defaultLocale]}
         whatsappHref={whatsappHref}
         email={config.contact.email}
         instagram={config.contact.instagram}

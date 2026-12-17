@@ -7,6 +7,11 @@
     "location": "{name}: dirección, horario y cómo llegar. Reserva tu cita online."
   },
   "Home": {
+    "from": "Desde {price}",
+    "meetTeam": "Conoce al equipo",
+    "instagram": "Más en Instagram @{handle}",
+    "ctaTitle": "Reserva tu cita en un minuto",
+    "ctaText": "Elige el servicio, la profesional y la hora. Te enviamos la confirmación al momento.",
     "tagline": "Cuidado de cejas y pestañas con atención personalizada",
     "book": "Reservar cita",
     "featuredTitle": "Nuestros servicios",
@@ -174,6 +179,7 @@
     }
   },
   "Footer": {
+    "tagline": "Cita online, confirmación al momento.",
     "contact": "Contacto",
     "legal": "Información legal"
   },
@@ -270,6 +276,7 @@
     "pickAnother": "Elegir otra hora"
   },
   "Showcase": {
+    "bookHere": "Reservar aquí",
     "book": "Reservar cita",
     "whatsappBook": "Reservar por WhatsApp",
     "whatsappConsult": "Consultar por WhatsApp",
