@@ -42,7 +42,7 @@ export async function ServiceDetailContent({ params }: Props) {
   const paragraphs = detail.longDescription ? splitParagraphs(detail.longDescription) : [];
 
   return (
-    <div className="mx-auto max-w-[75rem] space-y-12 px-5 py-8 md:px-8 md:py-10">
+    <div className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
       {/* Cabecera (mismo patrón que el local, tablero W3): la foto y, al lado, nombre,
           descripción y dónde se hace, con su precio, duración y la acción de reservar */}
       <div className="space-y-4">

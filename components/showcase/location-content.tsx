@@ -62,7 +62,7 @@ export async function LocationContent({ params }: Props) {
   const canBook = config.booking.channels.includes("online");
 
   return (
-    <div className="mx-auto max-w-[75rem] space-y-12 px-5 py-8 md:px-8 md:py-10">
+    <div className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
       <JsonLd data={beautySalonLd(config, location, { locale, image: cover?.src ?? config.hero?.src })} />
       {/* Cabecera del local (tablero W3): la foto y, al lado, nombre, dirección, horario y acciones */}
       <div className="space-y-4">
@@ -133,7 +133,7 @@ export async function LocationContent({ params }: Props) {
       {groups.length > 0 && (
         <Section
           title={t("servicesTitle")}
-          className="scroll-mt-20"
+         
           action={
             <Link href={{ pathname: "/services", query: { location: String(location.id) } }} className="text-sm font-medium underline underline-offset-4">
               {tShow("viewMenu")} →
@@ -161,7 +161,7 @@ export async function LocationContent({ params }: Props) {
       )}
 
       {team.length > 0 && (
-        <Section title={t("teamTitle")} className="scroll-mt-20">
+        <Section title={t("teamTitle")}>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {team.map((m) => (
               <li key={m.id}>
@@ -179,7 +179,7 @@ export async function LocationContent({ params }: Props) {
       )}
 
       {gallery.length > 0 && (
-        <Section title={t("galleryTitle")} className="scroll-mt-20">
+        <Section title={t("galleryTitle")}>
           <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
             {gallery.map((p) => (
               <li key={p.id} className="overflow-hidden rounded-lg">
