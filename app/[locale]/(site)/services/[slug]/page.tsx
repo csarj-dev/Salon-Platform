@@ -21,12 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!detail) return {};
   const text = detail.description ?? detail.longDescription;
   const description = text ? clip(text) : undefined;
-  const photo =
-    detail.photoId === null
-      ? undefined
-      : (
-          await getPhotoViews([detail.photoId], locale, config.defaultLocale)
-        ).get(detail.photoId);
+  const photo = detail.photoId === null ? undefined : (await getPhotoViews([detail.photoId], locale, config.defaultLocale)).get(detail.photoId);
   return {
     title: detail.name,
     ...(description ? { description } : {}),
@@ -34,18 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: `${detail.name} · ${config.name}`,
       ...(description ? { description } : {}),
-      ...(photo
-        ? {
-            images: [
-              {
-                url: absoluteUrl(photo.src),
-                width: photo.width,
-                height: photo.height,
-                alt: photo.alt,
-              },
-            ],
-          }
-        : {}),
+      ...(photo ? { images: [{ url: absoluteUrl(photo.src), width: photo.width, height: photo.height, alt: photo.alt }] } : {}),
     },
   };
 }

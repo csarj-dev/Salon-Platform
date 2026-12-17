@@ -9,13 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { appUrl } from "@/lib/app-url";
 import { formatDateLong } from "@/lib/format";
 import {
-  LEGAL_PAGES,
-  anyCardDeposit,
-  fill,
-  isLegalPage,
-  legalFacts,
-  legalKey,
-  processorsFor,
+  LEGAL_PAGES, anyCardDeposit, fill, isLegalPage, legalFacts, legalKey, processorsFor,
 } from "@/lib/legal";
 import { loadSalonConfig, type SalonConfig } from "@/lib/salon-config";
 import { alternatesFor } from "@/lib/seo";
@@ -25,9 +19,7 @@ type Props = { params: Promise<{ locale: string; page: string }> };
 type Section = { title: string; paragraphs: string[]; processors?: boolean };
 
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    LEGAL_PAGES.map((page) => ({ locale, page })),
-  );
+  return routing.locales.flatMap((locale) => LEGAL_PAGES.map((page) => ({ locale, page })));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -66,10 +58,7 @@ async function LegalContent({ params }: Props) {
   if (!hasLocale(routing.locales, locale) || !isLegalPage(page)) notFound();
   setRequestLocale(locale);
 
-  const [t, config] = await Promise.all([
-    getTranslations("Legal"),
-    loadSalonConfig(),
-  ]);
+  const [t, config] = await Promise.all([getTranslations("Legal"), loadSalonConfig()]);
   const key = legalKey(page);
   const facts = legalFacts(config, appUrl(), t("missing"));
 
@@ -77,10 +66,7 @@ async function LegalContent({ params }: Props) {
     <main className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
       {/* La web va a 1200 px; el texto legal, estrecho para que se lea bien */}
       <div className="max-w-3xl">
-        <nav
-          aria-label={t("nav.title")}
-          className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm"
-        >
+        <nav aria-label={t("nav.title")} className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
           {LEGAL_PAGES.map((p) => (
             <Link
               key={p}
@@ -97,17 +83,12 @@ async function LegalContent({ params }: Props) {
         </nav>
 
         {!config.legal.reviewed && (
-          <p
-            role="note"
-            className="mb-6 rounded-lg border border-warning bg-warning/10 px-4 py-3 text-sm text-warning"
-          >
+          <p role="note" className="mb-6 rounded-lg border border-warning bg-warning/10 px-4 py-3 text-sm text-warning">
             {t("draft")}
           </p>
         )}
 
-        <h1 className="mb-8 font-display text-4xl leading-[1.05] font-semibold tracking-tight md:text-5xl">
-          {t(`${key}.title`)}
-        </h1>
+        <h1 className="mb-8 font-display text-4xl leading-[1.05] font-semibold tracking-tight md:text-5xl">{t(`${key}.title`)}</h1>
 
         <div className="space-y-8 leading-relaxed">
           {page === "booking-terms" ? (
@@ -133,13 +114,7 @@ async function LegalContent({ params }: Props) {
 
         {config.legal.updatedAt && (
           <p className="mt-10 text-sm text-muted-foreground">
-            {t("updated", {
-              date: formatDateLong(
-                new Date(`${config.legal.updatedAt}T12:00:00Z`),
-                locale,
-                config.timezone,
-              ),
-            })}
+            {t("updated", { date: formatDateLong(new Date(`${config.legal.updatedAt}T12:00:00Z`), locale, config.timezone) })}
           </p>
         )}
       </div>
@@ -150,55 +125,34 @@ async function LegalContent({ params }: Props) {
 type T = Awaited<ReturnType<typeof getTranslations<"Legal">>>;
 
 // Las condiciones salen de config.booking (antelación, depósito, anulación, depósito guardado)
-function BookingTerms({
-  config,
-  locale,
-  t,
-}: {
-  config: SalonConfig;
-  locale: string;
-  t: T;
-}) {
+function BookingTerms({ config, locale, t }: { config: SalonConfig; locale: string; t: T }) {
   const b = config.booking;
   const hours = b.cancellationNoticeHours;
   const online = b.clientChanges.cancel || b.clientChanges.reschedule;
-  const policy =
-    b.deposit.policy?.[locale] ?? b.deposit.policy?.[config.defaultLocale];
+  const policy = b.deposit.policy?.[locale] ?? b.deposit.policy?.[config.defaultLocale];
   const section = (title: string, ...paragraphs: (string | null | false)[]) => (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{title}</h2>
-      {paragraphs
-        .filter((p): p is string => Boolean(p))
-        .map((p) => (
-          <p key={p}>{p}</p>
-        ))}
+      {paragraphs.filter((p): p is string => Boolean(p)).map((p) => (
+        <p key={p}>{p}</p>
+      ))}
     </section>
   );
 
   return (
     <>
       <p>{t("bookingTerms.intro", { salon: config.name })}</p>
-      {section(
-        t("bookingTerms.bookingTitle"),
-        t("bookingTerms.booking", {
-          days: b.maxDaysAhead,
-          hours: b.minNoticeHours,
-        }),
-      )}
+      {section(t("bookingTerms.bookingTitle"), t("bookingTerms.booking", { days: b.maxDaysAhead, hours: b.minNoticeHours }))}
       {section(
         t("bookingTerms.depositTitle"),
         anyCardDeposit(config)
-          ? t("bookingTerms.depositCard", {
-              minutes: b.deposit.cardHoldMinutes,
-            })
+          ? t("bookingTerms.depositCard", { minutes: b.deposit.cardHoldMinutes })
           : t("bookingTerms.depositOther", { hours: b.deposit.holdHours }),
         t("bookingTerms.depositCounts"),
       )}
       {section(
         t("bookingTerms.cancelTitle"),
-        online
-          ? t("bookingTerms.cancelOnline", { hours })
-          : t("bookingTerms.cancelContact", { hours }),
+        online ? t("bookingTerms.cancelOnline", { hours }) : t("bookingTerms.cancelContact", { hours }),
       )}
       {b.deposit.saved
         ? section(
@@ -206,10 +160,7 @@ function BookingTerms({
             t("bookingTerms.saved", { hours, months: b.deposit.saved.months }),
             t("bookingTerms.lost"),
           )
-        : section(
-            t("bookingTerms.savedTitle"),
-            t("bookingTerms.lostNoSaved", { hours }),
-          )}
+        : section(t("bookingTerms.savedTitle"), t("bookingTerms.lostNoSaved", { hours }))}
       {policy && section(t("bookingTerms.policyTitle"), policy)}
     </>
   );
