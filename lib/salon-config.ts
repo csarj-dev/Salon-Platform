@@ -245,6 +245,8 @@ export const salonConfigSchema = z
         owner: z.string().min(1).optional(), // razón social o nombre y apellidos; sin esto, `name`
         taxId: z.string().min(1).optional(), // NIF/CIF
         address: z.string().min(1).optional(), // domicilio fiscal completo
+        // Datos registrales si es una sociedad («Inscrita en el Registro Mercantil de …, tomo …»)
+        registry: z.string().min(1).optional(),
         email: z.email().optional(), // para privacidad; sin esto, contact.email
         updatedAt: z.iso.date().optional(), // fecha de la última revisión de los textos (AAAA-MM-DD)
         reviewed: z.boolean().default(false),

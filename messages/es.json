@@ -41,7 +41,7 @@
         {
           "title": "Titular de la web",
           "paragraphs": [
-            "En cumplimiento de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), se informa de que esta web ({site}) es de {owner}, con NIF {taxId} y domicilio en {address}.",
+            "En cumplimiento de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), se informa de que esta web ({site}) es de {owner}, con NIF {taxId} y domicilio en {address}.{registry}",
             "Puedes escribirnos a {email}."
           ]
         },
@@ -98,7 +98,7 @@
         {
           "title": "Base legal",
           "paragraphs": [
-            "El tratamiento es necesario para darte el servicio que pides al reservar (artículo 6.1.b del RGPD) y lo aceptas al marcar la casilla del formulario. Las facturas y los datos de pago se guardan porque lo exige la ley (artículo 6.1.c)."
+            "Tratamos tus datos porque son necesarios para darte el servicio que pides al reservar (artículo 6.1.b del RGPD). Las facturas y los datos de pago se guardan porque lo exige la ley (artículo 6.1.c). La casilla del formulario confirma que has leído esta política y las condiciones de la reserva."
           ]
         },
         {
@@ -110,7 +110,7 @@
         {
           "title": "Quién más los ve",
           "paragraphs": [
-            "Solo los proveedores que necesitamos para que la reserva funcione, que tratan los datos por encargo nuestro y con las garantías del RGPD:"
+            "Solo los proveedores que necesitamos para que la reserva funcione, que tratan los datos por encargo nuestro y con las garantías del RGPD. Algunos tienen su sede en Estados Unidos: en ese caso la transferencia se ampara en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo de la Comisión Europea."
           ],
           "processors": true
         },
@@ -122,7 +122,7 @@
         }
       ],
       "processors": {
-        "hosting": "Vercel Inc. (la web) y Neon Inc. (la base de datos), con servidores en la Unión Europea o con garantías para transferencias internacionales.",
+        "hosting": "Vercel Inc. (la web) y Neon Inc. (la base de datos).",
         "email": "Resend, para mandarte los correos de la reserva.",
         "koibox": "Koibox, el programa de gestión del salón, donde también se apunta tu cita.",
         "redsys": "Redsys y el banco del salón, si pagas el depósito con tarjeta."

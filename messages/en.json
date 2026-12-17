@@ -41,7 +41,7 @@
         {
           "title": "Website owner",
           "paragraphs": [
-            "In accordance with Spanish Law 34/2002 on information society services and e-commerce (LSSI), this website ({site}) belongs to {owner}, tax ID {taxId}, registered address {address}.",
+            "In accordance with Spanish Law 34/2002 on information society services and e-commerce (LSSI), this website ({site}) belongs to {owner}, tax ID {taxId}, registered address {address}.{registry}",
             "You can write to us at {email}."
           ]
         },
@@ -98,7 +98,7 @@
         {
           "title": "Legal basis",
           "paragraphs": [
-            "Processing is necessary to provide the service you request when booking (Article 6.1.b GDPR), and you accept it by ticking the box in the form. Invoices and payment records are kept because the law requires it (Article 6.1.c)."
+            "We process your data because it is necessary to provide the service you request when booking (Article 6.1.b GDPR). Invoices and payment records are kept because the law requires it (Article 6.1.c). The box in the form confirms that you have read this policy and the booking terms."
           ]
         },
         {
@@ -110,7 +110,7 @@
         {
           "title": "Who else sees them",
           "paragraphs": [
-            "Only the providers we need for bookings to work, who process the data on our behalf with the safeguards required by the GDPR:"
+            "Only the providers we need for bookings to work, who process the data on our behalf with the safeguards required by the GDPR. Some are based in the United States: those transfers rely on the EU-US Data Privacy Framework or on the European Commission's standard contractual clauses."
           ],
           "processors": true
         },
@@ -122,7 +122,7 @@
         }
       ],
       "processors": {
-        "hosting": "Vercel Inc. (the website) and Neon Inc. (the database), with servers in the European Union or with safeguards for international transfers.",
+        "hosting": "Vercel Inc. (the website) and Neon Inc. (the database).",
         "email": "Resend, to send you the booking emails.",
         "koibox": "Koibox, the salon's management software, where your appointment is also recorded.",
         "redsys": "Redsys and the salon's bank, if you pay the deposit by card."

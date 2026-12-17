@@ -17,15 +17,21 @@ describe("legalFacts y fill", () => {
     const config = salonConfigSchema.parse({ ...base, contact: { email: "hola@example.com" } });
     const f = legalFacts(config, "https://ejemplo.com", "[pendiente]");
     expect(f).toMatchObject({ owner: "Salón de prueba", taxId: "[pendiente]", email: "hola@example.com", site: "ejemplo.com" });
-    expect(fill("Es de {owner}, NIF {taxId}. {otro}", f)).toBe("Es de Salón de prueba, NIF [pendiente]. {otro}");
+    expect(fill("Es de {owner}, NIF {taxId}.{registry} {otro}", f)).toBe("Es de Salón de prueba, NIF [pendiente]. {otro}");
   });
 
   it("con legal en el config, sus datos", () => {
     const config = salonConfigSchema.parse({
       ...base,
-      legal: { owner: "Ejemplo SL", taxId: "B00000000", address: "Calle Falsa 1", email: "privacidad@example.com" },
+      legal: {
+        owner: "Ejemplo SL", taxId: "B00000000", address: "Calle Falsa 1", email: "privacidad@example.com",
+        registry: "Inscrita en el Registro Mercantil de Santa Cruz de Tenerife",
+      },
     });
-    expect(legalFacts(config, "http://x", "?")).toMatchObject({ owner: "Ejemplo SL", taxId: "B00000000", email: "privacidad@example.com" });
+    expect(legalFacts(config, "http://x", "?")).toMatchObject({
+      owner: "Ejemplo SL", taxId: "B00000000", email: "privacidad@example.com",
+      registry: " Inscrita en el Registro Mercantil de Santa Cruz de Tenerife.",
+    });
     expect(config.legal.reviewed).toBe(false);
   });
 });

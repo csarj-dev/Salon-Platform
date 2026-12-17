@@ -15,7 +15,15 @@ export function legalKey(page: LegalPage): "notice" | "privacy" | "cookies" | "b
   return page === "booking-terms" ? "bookingTerms" : page;
 }
 
-export type LegalFacts = { owner: string; taxId: string; address: string; email: string; site: string; salon: string };
+export type LegalFacts = {
+  owner: string;
+  taxId: string;
+  address: string;
+  email: string;
+  site: string;
+  salon: string;
+  registry: string; // " Inscrita en…" o vacío (va pegado al final de una frase)
+};
 
 // Lo que falta sale como `missing` («[pendiente]»), para que se vea en el borrador
 export function legalFacts(config: SalonConfig, site: string, missing: string): LegalFacts {
@@ -27,6 +35,7 @@ export function legalFacts(config: SalonConfig, site: string, missing: string): 
     email: l.email ?? config.contact.email ?? missing,
     site: site.replace(/^https?:\/\//, ""),
     salon: config.name,
+    registry: l.registry ? ` ${l.registry.trim().replace(/\.?$/, ".")}` : "",
   };
 }
 
