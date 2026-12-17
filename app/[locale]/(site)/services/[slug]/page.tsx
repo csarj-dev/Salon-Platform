@@ -21,7 +21,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!detail) return {};
   const text = detail.description ?? detail.longDescription;
   const description = text ? clip(text) : undefined;
-  const photo = detail.photoId === null ? undefined : (await getPhotoViews([detail.photoId], locale, config.defaultLocale)).get(detail.photoId);
+  const photo =
+    detail.photoId === null
+      ? undefined
+      : (
+          await getPhotoViews([detail.photoId], locale, config.defaultLocale)
+        ).get(detail.photoId);
   return {
     title: detail.name,
     ...(description ? { description } : {}),
@@ -29,7 +34,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: `${detail.name} · ${config.name}`,
       ...(description ? { description } : {}),
-      ...(photo ? { images: [{ url: absoluteUrl(photo.src), width: photo.width, height: photo.height, alt: photo.alt }] } : {}),
+      ...(photo
+        ? {
+            images: [
+              {
+                url: absoluteUrl(photo.src),
+                width: photo.width,
+                height: photo.height,
+                alt: photo.alt,
+              },
+            ],
+          }
+        : {}),
     },
   };
 }
@@ -40,7 +56,7 @@ export default function ServiceDetailPage({ params }: Props) {
     <main>
       <Suspense
         fallback={
-          <div className="mx-auto max-w-3xl px-6 py-8">
+          <div className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
             <StepSkeleton />
           </div>
         }

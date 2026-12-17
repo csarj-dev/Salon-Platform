@@ -19,9 +19,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isValidSlug(slug)) return {};
   const location = await getLocationBySlug(slug);
   if (!location) return {};
-  const [config, t] = await Promise.all([loadSalonConfig(), getTranslations({ locale, namespace: "Metadata" })]);
-  const photo = location.photoId === null ? undefined : (await getPhotoViews([location.photoId], locale, config.defaultLocale)).get(location.photoId);
-  const description = t("location", { name: location.address ? `${location.name} (${location.address})` : location.name });
+  const [config, t] = await Promise.all([
+    loadSalonConfig(),
+    getTranslations({ locale, namespace: "Metadata" }),
+  ]);
+  const photo =
+    location.photoId === null
+      ? undefined
+      : (
+          await getPhotoViews([location.photoId], locale, config.defaultLocale)
+        ).get(location.photoId);
+  const description = t("location", {
+    name: location.address
+      ? `${location.name} (${location.address})`
+      : location.name,
+  });
   return {
     title: location.name,
     description,
@@ -29,7 +41,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: `${location.name} · ${config.name}`,
       description,
-      ...(photo ? { images: [{ url: absoluteUrl(photo.src), width: photo.width, height: photo.height, alt: photo.alt }] } : {}),
+      ...(photo
+        ? {
+            images: [
+              {
+                url: absoluteUrl(photo.src),
+                width: photo.width,
+                height: photo.height,
+                alt: photo.alt,
+              },
+            ],
+          }
+        : {}),
     },
   };
 }
@@ -40,7 +63,7 @@ export default function LocationPage({ params }: Props) {
     <main>
       <Suspense
         fallback={
-          <div className="mx-auto max-w-3xl px-6 py-8">
+          <div className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
             <StepSkeleton />
           </div>
         }

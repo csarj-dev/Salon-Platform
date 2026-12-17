@@ -35,8 +35,10 @@ export default async function TeamPage({ params }: Props) {
   const t = await getTranslations("Team");
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight">{t("title")}</h1>
+    <main className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
+      <h1 className="mb-8 font-display text-4xl leading-[1.05] font-semibold tracking-tight md:text-5xl">
+        {t("title")}
+      </h1>
       <Suspense fallback={<StepSkeleton />}>
         <TeamContent locale={locale} />
       </Suspense>
