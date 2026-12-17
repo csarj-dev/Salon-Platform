@@ -89,6 +89,8 @@ async function PanelNavLinks({ locale }: { locale: string }) {
   if (settings) items.push({ href: "/admin/collectors", label: tNav("collectors") });
   if (settings && writesToKoibox(config)) items.push({ href: "/admin/koibox", label: tNav("koibox") });
   if (can(role, "users.manage")) items.push({ href: "/admin/users", label: tNav("users") });
+  // Ayuda: para todo el equipo, siempre la última
+  items.push({ href: "/admin/help", label: tNav("help") });
 
   return <PanelNav items={items} />;
 }
