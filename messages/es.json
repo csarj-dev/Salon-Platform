@@ -302,6 +302,7 @@
     "depositBadge": "Depósito {amount}"
   },
   "Location": {
+    "bookHere": "Reservar en este local",
     "back": "Todos los locales",
     "galleryTitle": "Fotos del local",
     "servicesTitle": "Servicios y precios",

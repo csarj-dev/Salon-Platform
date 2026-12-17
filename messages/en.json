@@ -302,6 +302,7 @@
     "depositBadge": "Deposit {amount}"
   },
   "Location": {
+    "bookHere": "Book at this location",
     "back": "All locations",
     "galleryTitle": "Photos of the location",
     "servicesTitle": "Services and prices",
