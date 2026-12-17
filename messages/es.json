@@ -184,6 +184,10 @@
     "legal": "Información legal"
   },
   "Services": {
+    "yourLocation": "Tu local",
+    "helpTitle": "¿Dudas sobre qué tratamiento elegir?",
+    "helpText": "Escríbenos y te recomendamos el que mejor encaja contigo.",
+    "depositNote": "Algunos servicios piden un depósito al reservar, que se descuenta del precio. <terms>Condiciones de la reserva</terms>",
     "title": "Servicios y precios",
     "empty": "No hay locales disponibles ahora mismo.",
     "noServices": "Este local no tiene servicios disponibles.",

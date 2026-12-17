@@ -184,6 +184,10 @@
     "legal": "Legal information"
   },
   "Services": {
+    "yourLocation": "Your location",
+    "helpTitle": "Not sure which treatment to choose?",
+    "helpText": "Write to us and we'll recommend the one that suits you best.",
+    "depositNote": "Some services require a deposit when booking, deducted from the price. <terms>Booking terms</terms>",
     "title": "Services and prices",
     "empty": "No locations are available right now.",
     "noServices": "This location has no services available.",

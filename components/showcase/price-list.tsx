@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BookingActions } from "@/components/showcase/booking-actions";
 import { ServiceRow } from "@/components/showcase/service-row";
@@ -25,10 +24,12 @@ export async function PriceList({ groups, locale, defaultLocale, currency, ctaFo
     defaultLocale,
   );
 
+  // Un solo botón por servicio (tablero W2): el principal. La alternativa por WhatsApp está en la
+  // barra de abajo del móvil y en «¿Dudas?» al lado de la carta.
   const renderRows = (services: CatalogService[]) => (
-    <ul className="divide-y">
+    <ul className="sm:space-y-3">
       {services.map((s) => {
-        const ctas = ctaFor(s);
+        const main = ctaFor(s)[0];
         return (
           <ServiceRow
             key={s.id}
@@ -43,7 +44,7 @@ export async function PriceList({ groups, locale, defaultLocale, currency, ctaFo
                   ? t("depositBadge", { amount: formatPrice(s.depositCents, locale, currency) })
                   : undefined
             }
-            action={ctas.length > 0 ? <BookingActions ctas={ctas} /> : undefined}
+            action={main ? <BookingActions ctas={[main]} primary /> : undefined}
             photo={s.photoId === null ? undefined : photos.get(s.photoId)}
             detailHref={s.hasDetail && s.slug ? `/services/${s.slug}` : undefined}
             detailLabel={t("viewDetails")}
@@ -54,18 +55,17 @@ export async function PriceList({ groups, locale, defaultLocale, currency, ctaFo
   );
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-8">
       {groups.map((g) => (
-        <details key={g.categoryId ?? "other"} open className="group border-b">
-          <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-lg font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+        <section key={g.categoryId ?? "other"} aria-labelledby={`cat-${g.categoryId ?? "other"}`}>
+          <h2
+            id={`cat-${g.categoryId ?? "other"}`}
+            className="mb-1 border-b pb-2 font-display text-2xl font-semibold tracking-tight sm:mb-3 md:text-3xl"
+          >
             {g.name ?? t("otherServices")}
-            <ChevronDown
-              className="size-5 text-muted-foreground transition-transform group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
+          </h2>
           {renderRows(g.services)}
-        </details>
+        </section>
       ))}
     </div>
   );
