@@ -64,7 +64,7 @@ export function SiteNav({ links, navLabel, openLabel, closeLabel }: Props) {
           aria-label={navLabel}
           className="absolute inset-x-0 top-full border-b bg-background md:hidden"
         >
-          <ul className="mx-auto max-w-3xl px-6 py-2">
+          <ul className="mx-auto max-w-[75rem] px-5 py-2">
             {links.map((l) => (
               <li key={l.href}>
                 <Link

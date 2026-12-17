@@ -98,6 +98,11 @@ const heroSchema = z.object({
     })
     .optional(),
   alt: z.record(z.string(), z.string()), // texto alternativo por idioma
+  // Textos de la portada, por idioma (tablero W1). Sin `title`, el nombre del salón; sin `tagline`,
+  // la frase de messages (Home.tagline); sin `eyebrow`, nada encima del título.
+  eyebrow: z.record(z.string(), z.string()).optional(), // «Estudio en Adeje · Tenerife»
+  title: z.record(z.string(), z.string()).optional(), // «Cejas, pestañas y micropigmentación»
+  tagline: z.record(z.string(), z.string()).optional(),
 });
 
 // Texto por idioma (instrucciones de pago, política de cancelación...)
@@ -260,6 +265,8 @@ export const salonConfigSchema = z
       })
       .prefault({}),
     gallery: z.array(galleryItemSchema).default([]),
+    // Fotos de «El estudio» en la portada (dos quedan mejor). Sin fotos, solo el texto.
+    aboutPhotos: z.array(galleryItemSchema).max(4).default([]),
     hero: heroSchema.optional(),
     // Solo se usa en el alta del salón; después los locales se gestionan en la base de datos
     initialLocations: z.array(initialLocation).default([]),

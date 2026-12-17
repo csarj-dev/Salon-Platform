@@ -43,7 +43,7 @@ export default function LegalPageView({ params }: Props) {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-3xl px-6 py-8">
+        <main className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
           <StepSkeleton />
         </main>
       }
@@ -63,58 +63,61 @@ async function LegalContent({ params }: Props) {
   const facts = legalFacts(config, appUrl(), t("missing"));
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
-      <nav aria-label={t("nav.title")} className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {LEGAL_PAGES.map((p) => (
-          <Link
-            key={p}
-            href={`/legal/${p}`}
-            aria-current={p === page ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center underline-offset-4 hover:underline",
-              p === page ? "font-medium" : "text-muted-foreground",
-            )}
-          >
-            {t(`nav.${legalKey(p)}`)}
-          </Link>
-        ))}
-      </nav>
-
-      {!config.legal.reviewed && (
-        <p role="note" className="mb-6 rounded-lg border border-warning bg-warning/10 px-4 py-3 text-sm text-warning">
-          {t("draft")}
-        </p>
-      )}
-
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight">{t(`${key}.title`)}</h1>
-
-      <div className="space-y-8 leading-relaxed">
-        {page === "booking-terms" ? (
-          <BookingTerms config={config} locale={locale} t={t} />
-        ) : (
-          (t.raw(`${key}.sections`) as Section[]).map((s) => (
-            <section key={s.title} className="space-y-3">
-              <h2 className="text-lg font-semibold">{s.title}</h2>
-              {s.paragraphs.map((p) => (
-                <p key={p}>{fill(p, facts)}</p>
-              ))}
-              {s.processors && (
-                <ul className="list-disc space-y-1 pl-5">
-                  {processorsFor(config).map((id) => (
-                    <li key={id}>{t(`privacy.processors.${id}`)}</li>
-                  ))}
-                </ul>
+    <main className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
+      {/* La web va a 1200 px; el texto legal, estrecho para que se lea bien */}
+      <div className="max-w-3xl">
+        <nav aria-label={t("nav.title")} className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          {LEGAL_PAGES.map((p) => (
+            <Link
+              key={p}
+              href={`/legal/${p}`}
+              aria-current={p === page ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-11 items-center underline-offset-4 hover:underline",
+                p === page ? "font-medium" : "text-muted-foreground",
               )}
-            </section>
-          ))
+            >
+              {t(`nav.${legalKey(p)}`)}
+            </Link>
+          ))}
+        </nav>
+
+        {!config.legal.reviewed && (
+          <p role="note" className="mb-6 rounded-lg border border-warning bg-warning/10 px-4 py-3 text-sm text-warning">
+            {t("draft")}
+          </p>
+        )}
+
+        <h1 className="mb-8 font-display text-4xl leading-[1.05] font-semibold tracking-tight md:text-5xl">{t(`${key}.title`)}</h1>
+
+        <div className="space-y-8 leading-relaxed">
+          {page === "booking-terms" ? (
+            <BookingTerms config={config} locale={locale} t={t} />
+          ) : (
+            (t.raw(`${key}.sections`) as Section[]).map((s) => (
+              <section key={s.title} className="space-y-3">
+                <h2 className="text-lg font-semibold">{s.title}</h2>
+                {s.paragraphs.map((p) => (
+                  <p key={p}>{fill(p, facts)}</p>
+                ))}
+                {s.processors && (
+                  <ul className="list-disc space-y-1 pl-5">
+                    {processorsFor(config).map((id) => (
+                      <li key={id}>{t(`privacy.processors.${id}`)}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))
+          )}
+        </div>
+
+        {config.legal.updatedAt && (
+          <p className="mt-10 text-sm text-muted-foreground">
+            {t("updated", { date: formatDateLong(new Date(`${config.legal.updatedAt}T12:00:00Z`), locale, config.timezone) })}
+          </p>
         )}
       </div>
-
-      {config.legal.updatedAt && (
-        <p className="mt-10 text-sm text-muted-foreground">
-          {t("updated", { date: formatDateLong(new Date(`${config.legal.updatedAt}T12:00:00Z`), locale, config.timezone) })}
-        </p>
-      )}
     </main>
   );
 }

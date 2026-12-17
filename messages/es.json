@@ -7,6 +7,11 @@
     "location": "{name}: dirección, horario y cómo llegar. Reserva tu cita online."
   },
   "Home": {
+    "from": "Desde {price}",
+    "meetTeam": "Conoce al equipo",
+    "instagram": "Más en Instagram @{handle}",
+    "ctaTitle": "Reserva tu cita en un minuto",
+    "ctaText": "Elige el servicio, la profesional y la hora. Te enviamos la confirmación al momento.",
     "tagline": "Cuidado de cejas y pestañas con atención personalizada",
     "book": "Reservar cita",
     "featuredTitle": "Nuestros servicios",
@@ -158,13 +163,13 @@
       "description": "Depósito, anulaciones y cambios de cita.",
       "intro": "Estas son las condiciones de las reservas en {salon}.",
       "bookingTitle": "Reservar",
-      "booking": "Puedes reservar con hasta {days} días de antelación y al menos {hours, plural, one {# hora} other {# horas}} antes de la cita. La reserva queda confirmada cuando recibes el correo de confirmación.",
+      "booking": "Puedes reservar con hasta {days} días de antelación y al menos {hours, plural, one {# hora} other {# horas}} antes de la cita. La reserva queda confirmada cuando recibes la confirmación.",
       "depositTitle": "Depósito",
       "depositCard": "Algunos servicios piden un depósito al reservar, que se paga con tarjeta en ese momento. La hora se guarda {minutes} minutos mientras pagas; si no se completa el pago, se libera.",
       "depositOther": "Algunos servicios piden un depósito al reservar. Te explicamos cómo pagarlo al confirmar; la hora se guarda {hours, plural, one {# hora} other {# horas}} esperando el pago y, si no llega, se libera.",
       "depositCounts": "El depósito se descuenta del precio del servicio el día de la cita.",
       "cancelTitle": "Anular o cambiar la cita",
-      "cancelOnline": "Puedes anular o cambiar tu cita desde el enlace del correo de confirmación hasta {hours, plural, one {# hora} other {# horas}} antes. Después, escríbenos.",
+      "cancelOnline": "Puedes anular o cambiar tu cita desde el enlace de la confirmación hasta {hours, plural, one {# hora} other {# horas}} antes. Después, escríbenos.",
       "cancelContact": "Para anular o cambiar tu cita, escríbenos con al menos {hours, plural, one {# hora} other {# horas}} de antelación.",
       "savedTitle": "Si anulas a tiempo",
       "saved": "Si anulas con al menos {hours, plural, one {# hora} other {# horas}} de antelación y ya habías pagado el depósito, no lo pierdes: te lo guardamos {months, plural, one {# mes} other {# meses}} para otra cita de la misma categoría de servicios.",
@@ -174,10 +179,15 @@
     }
   },
   "Footer": {
+    "tagline": "Cita online, confirmación al momento.",
     "contact": "Contacto",
     "legal": "Información legal"
   },
   "Services": {
+    "yourLocation": "Tu local",
+    "helpTitle": "¿Dudas sobre qué tratamiento elegir?",
+    "helpText": "Escríbenos y te recomendamos el que mejor encaja contigo.",
+    "depositNote": "Algunos servicios piden un depósito al reservar, que se descuenta del precio. <terms>Condiciones de la reserva</terms>",
     "title": "Servicios y precios",
     "empty": "No hay locales disponibles ahora mismo.",
     "noServices": "Este local no tiene servicios disponibles.",
@@ -270,6 +280,7 @@
     "pickAnother": "Elegir otra hora"
   },
   "Showcase": {
+    "bookHere": "Reservar aquí",
     "book": "Reservar cita",
     "whatsappBook": "Reservar por WhatsApp",
     "whatsappConsult": "Consultar por WhatsApp",
@@ -291,6 +302,7 @@
     "depositBadge": "Depósito {amount}"
   },
   "Location": {
+    "bookHere": "Reservar en este local",
     "back": "Todos los locales",
     "galleryTitle": "Fotos del local",
     "servicesTitle": "Servicios y precios",
@@ -301,6 +313,7 @@
     "worksAt": "Trabaja en"
   },
   "Service": {
+    "aboutTitle": "Sobre el tratamiento",
     "back": "Todos los servicios",
     "galleryTitle": "Fotos",
     "offersTitle": "Dónde y cuánto"

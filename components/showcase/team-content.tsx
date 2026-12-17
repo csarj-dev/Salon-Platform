@@ -22,7 +22,7 @@ export async function TeamContent({ locale }: { locale: string }) {
   );
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {team.map((m) => (
         <li key={m.id}>
           <TeamCard

@@ -40,7 +40,7 @@ export default function LocationPage({ params }: Props) {
     <main>
       <Suspense
         fallback={
-          <div className="mx-auto max-w-3xl px-6 py-8">
+          <div className="mx-auto max-w-[75rem] px-5 py-8 md:px-8 md:py-10">
             <StepSkeleton />
           </div>
         }

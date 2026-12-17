@@ -103,7 +103,18 @@ const config = {
       es: "El equipo de The Room en el estudio",
       en: "The Room team at the studio",
     },
+    eyebrow: { es: "Estudio en Adeje · Tenerife", en: "Studio in Adeje · Tenerife" },
+    title: { es: "Cejas, pestañas y micropigmentación", en: "Brows, lashes and permanent make-up" },
+    tagline: {
+      es: "Dos estudios en Adeje. Reserva online con la profesional que prefieras.",
+      en: "Two studios in Adeje. Book online with the professional you prefer.",
+    },
   },
+  // «El estudio» en la portada
+  aboutPhotos: [
+    { src: "/salons/the-room/gallery/estudio-espejos.webp", width: 1080, height: 1080, alt: { es: "Zona de trabajo con espejos", en: "Work area with mirrors" } },
+    { src: "/salons/the-room/gallery/estudio-recepcion.webp", width: 1080, height: 1080, alt: { es: "Recepción del estudio", en: "Studio reception" } },
+  ],
   gallery: [
     { src: "/salons/the-room/gallery/laminado-antes-despues.jpg", width: 1080, height: 1080, alt: { es: "Laminado de cejas, antes y después", en: "Brow lamination, before and after" } },
     { src: "/salons/the-room/gallery/lifting-antes-despues.webp", width: 1080, height: 1080, alt: { es: "Lifting de pestañas, antes y después", en: "Lash lift, before and after" } },

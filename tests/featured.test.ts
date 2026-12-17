@@ -46,7 +46,7 @@ beforeAll(async () => {
   // El laminado se ofrece en dos locales: debe salir una sola vez
   await db.insert(locationService).values([
     { locationId: a.id, serviceId: lam.id },
-    { locationId: b.id, serviceId: lam.id },
+    { locationId: b.id, serviceId: lam.id, priceCents: 5000 }, // en B, más caro
     { locationId: a.id, serviceId: lif.id },
     { locationId: a.id, serviceId: hidden.id },
     { locationId: inactive.id, serviceId: onlyInactive.id },
@@ -72,6 +72,15 @@ describe("servicios destacados", () => {
 
     const en = await listFeaturedServices("en", "es");
     expect(en.map((s) => s.name)).toEqual(["Lash lift", "Laminado"]);
+  });
+
+  it("precio más bajo y más alto entre los locales activos (con el precio propio del local)", async () => {
+    const r = await listFeaturedServices("es", "es");
+    expect(r.map((s) => [s.id, s.priceCents])).toEqual([
+      [liftingId, { min: 5500, max: 5500 }],
+      [laminadoId, { min: 4500, max: 5000 }],
+    ]);
+    expect(r.every((s) => s.category === null && s.requiresConsultation === false)).toBe(true);
   });
 
   it("respeta el límite", async () => {
