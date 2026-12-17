@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { FaWhatsapp } from "@/components/brand-icons";
@@ -25,24 +26,47 @@ function CtaLink({ cta, className }: { cta: SiteCta; className: string }) {
 }
 
 // «Reservar cita» en la cabecera, desde tableta hacia arriba (en el móvil va en la barra de abajo)
+// La ruta solo se sabe al pedir la página: con cacheComponents, lo que la lee va dentro de
+// <Suspense>, y mientras tanto se pinta lo de casi todas las páginas (fuera de la reserva).
 export function HeaderBookButton({ cta }: { cta: SiteCta }) {
-  const path = usePathname();
-  if (inBooking(path)) return null;
+  return (
+    <Suspense fallback={<HeaderBook cta={cta} booking={false} />}>
+      <HeaderBookAtPath cta={cta} />
+    </Suspense>
+  );
+}
+
+function HeaderBookAtPath({ cta }: { cta: SiteCta }) {
+  return <HeaderBook cta={cta} booking={inBooking(usePathname())} />;
+}
+
+function HeaderBook({ cta, booking }: { cta: SiteCta; booking: boolean }) {
+  if (booking) return null;
   return <CtaLink cta={cta} className={cn(buttonVariants({ size: "lg" }), "hidden h-11 px-5 md:inline-flex")} />;
 }
 
 // Abajo en el móvil: barra fija con «Reservar cita» y WhatsApp (tablero W1m). En ordenador no
 // hay nada fijo: la cabecera ya lleva «Reservar cita». En la reserva, que tiene su propia barra
 // abajo, se queda el botón redondo de WhatsApp de siempre (encima de esa barra).
-export function SiteActionBar({
-  cta,
-  whatsapp,
-}: {
+type ActionBarProps = {
   cta: SiteCta | null;
   whatsapp: { href: string; label: string } | null;
-}) {
-  const path = usePathname();
-  if (inBooking(path)) return whatsapp ? <WhatsAppFloating href={whatsapp.href} label={whatsapp.label} /> : null;
+};
+
+export function SiteActionBar(props: ActionBarProps) {
+  return (
+    <Suspense fallback={<ActionBar {...props} booking={false} />}>
+      <ActionBarAtPath {...props} />
+    </Suspense>
+  );
+}
+
+function ActionBarAtPath(props: ActionBarProps) {
+  return <ActionBar {...props} booking={inBooking(usePathname())} />;
+}
+
+function ActionBar({ cta, whatsapp, booking }: ActionBarProps & { booking: boolean }) {
+  if (booking) return whatsapp ? <WhatsAppFloating href={whatsapp.href} label={whatsapp.label} /> : null;
   // Si la acción principal ya es WhatsApp, no hace falta el icono al lado
   const showWhatsapp = whatsapp && !cta?.external;
   if (!cta && !whatsapp) return null;
