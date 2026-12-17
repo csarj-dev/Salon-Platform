@@ -15,6 +15,7 @@
     "tagline": "Cuidado de cejas y pestañas con atención personalizada",
     "book": "Reservar cita",
     "featuredTitle": "Nuestros servicios",
+    "aboutTitle": "El estudio",
     "aboutText": "Un espacio dedicado al cuidado de cejas y pestañas, con atención personalizada y productos de calidad. Cuéntanos qué buscas y te recomendamos el tratamiento que mejor encaja contigo.",
     "galleryTitle": "Nuestros trabajos",
     "locationsTitle": "Dónde encontrarnos"
@@ -312,6 +313,7 @@
     "worksAt": "Trabaja en"
   },
   "Service": {
+    "aboutTitle": "Sobre el tratamiento",
     "back": "Todos los servicios",
     "galleryTitle": "Fotos",
     "offersTitle": "Dónde y cuánto"

@@ -15,6 +15,7 @@
     "tagline": "Brow and lash care with personal attention",
     "book": "Book now",
     "featuredTitle": "Our services",
+    "aboutTitle": "The studio",
     "aboutText": "A space dedicated to brow and lash care, with personal attention and quality products. Tell us what you are after and we will recommend the treatment that suits you best.",
     "galleryTitle": "Our work",
     "locationsTitle": "Find us"
@@ -312,6 +313,7 @@
     "worksAt": "Works at"
   },
   "Service": {
+    "aboutTitle": "About the treatment",
     "back": "All services",
     "galleryTitle": "Photos",
     "offersTitle": "Where and how much"
