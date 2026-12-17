@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { StepSkeleton } from "@/components/booking/step-skeleton";
 import { Link } from "@/i18n/navigation";
 import { appUrl } from "@/lib/app-url";
 import { formatDateLong } from "@/lib/format";
 import {
-  LEGAL_PAGES, anyCardDeposit, depositHolders, fill, isLegalPage, legalFacts, legalKey, processorsFor,
+  LEGAL_PAGES, anyCardDeposit, fill, isLegalPage, legalFacts, legalKey, processorsFor,
 } from "@/lib/legal";
 import { loadSalonConfig, type SalonConfig } from "@/lib/salon-config";
 import { alternatesFor } from "@/lib/seo";
@@ -35,7 +37,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // Páginas legales (aviso legal, privacidad, cookies y condiciones de la reserva). Los textos son
 // genéricos y llevan los datos del titular del config (legal); las condiciones de la reserva se
 // escriben con las reglas del config, así que cambian solas si cambian las reglas.
-export default async function LegalPageView({ params }: Props) {
+// No es async a propósito: `params` se lee dentro de <Suspense> (como en servicios y locales), para
+// que la navegación pinte al momento la cabecera y el pie.
+export default function LegalPageView({ params }: Props) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-3xl px-6 py-8">
+          <StepSkeleton />
+        </main>
+      }
+    >
+      <LegalContent params={params} />
+    </Suspense>
+  );
+}
+
+async function LegalContent({ params }: Props) {
   const { locale, page } = await params;
   if (!hasLocale(routing.locales, locale) || !isLegalPage(page)) notFound();
   setRequestLocale(locale);
@@ -108,7 +126,6 @@ function BookingTerms({ config, locale, t }: { config: SalonConfig; locale: stri
   const b = config.booking;
   const hours = b.cancellationNoticeHours;
   const online = b.clientChanges.cancel || b.clientChanges.reschedule;
-  const holders = depositHolders(config);
   const policy = b.deposit.policy?.[locale] ?? b.deposit.policy?.[config.defaultLocale];
   const section = (title: string, ...paragraphs: (string | null | false)[]) => (
     <section className="space-y-3">
@@ -141,14 +158,6 @@ function BookingTerms({ config, locale, t }: { config: SalonConfig; locale: stri
             t("bookingTerms.lost"),
           )
         : section(t("bookingTerms.savedTitle"), t("bookingTerms.lostNoSaved", { hours }))}
-      {holders.length > 0 &&
-        section(
-          t("bookingTerms.holdersTitle"),
-          t("bookingTerms.holders", {
-            salon: config.name,
-            holders: new Intl.ListFormat(locale, { type: "conjunction" }).format(holders),
-          }),
-        )}
       {policy && section(t("bookingTerms.policyTitle"), policy)}
     </>
   );

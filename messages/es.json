@@ -170,9 +170,7 @@
       "saved": "Si anulas con al menos {hours, plural, one {# hora} other {# horas}} de antelación y ya habías pagado el depósito, no lo pierdes: te lo guardamos {months, plural, one {# mes} other {# meses}} para otra cita de la misma categoría de servicios.",
       "lost": "Si anulas con menos antelación o no vienes, el depósito no se devuelve.",
       "lostNoSaved": "El depósito no se devuelve si anulas con menos de {hours, plural, one {# hora} other {# horas}} de antelación o si no vienes.",
-      "policyTitle": "Política del salón",
-      "holdersTitle": "Quién cobra el depósito",
-      "holders": "En {salon} trabajan varias profesionales por su cuenta. El depósito lo cobra la titular de la profesional que hace tu servicio: {holders}."
+      "policyTitle": "Política del salón"
     }
   },
   "Footer": {

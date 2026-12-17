@@ -44,12 +44,6 @@ export function processorsFor(config: SalonConfig): ("hosting" | "email" | "koib
   return out;
 }
 
-// Titulares que cobran depósitos, si hay más de una (condiciones de la reserva)
-export function depositHolders(config: SalonConfig): string[] {
-  const all = [...salonCollectors(config).byId.values()];
-  return all.length > 1 ? all.map((c) => c.label) : [];
-}
-
 // ¿Algún cobrador cobra el depósito con tarjeta en la web?
 export function anyCardDeposit(config: SalonConfig): boolean {
   return [...salonCollectors(config).byId.values()].some((c) => c.deposit.mode === "card");

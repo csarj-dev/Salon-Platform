@@ -170,9 +170,7 @@
       "saved": "If you cancel at least {hours, plural, one {# hour} other {# hours}} in advance and had already paid the deposit, you don't lose it: we keep it for {months, plural, one {# month} other {# months}} for another appointment in the same service category.",
       "lost": "If you cancel later or don't show up, the deposit is not refunded.",
       "lostNoSaved": "The deposit is not refunded if you cancel less than {hours, plural, one {# hour} other {# hours}} in advance or don't show up.",
-      "policyTitle": "Salon policy",
-      "holdersTitle": "Who charges the deposit",
-      "holders": "Several self-employed professionals work at {salon}. The deposit is charged by the holder for the professional doing your service: {holders}."
+      "policyTitle": "Salon policy"
     }
   },
   "Footer": {

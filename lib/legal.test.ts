@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depositHolders, fill, isLegalPage, legalFacts, legalKey, processorsFor } from "./legal";
+import { fill, isLegalPage, legalFacts, legalKey, processorsFor } from "./legal";
 import { salonConfigSchema } from "./salon-config";
 
 const base = { name: "Salón de prueba", timezone: "Europe/Madrid", locales: ["es"], defaultLocale: "es", booking: {} };
@@ -30,14 +30,13 @@ describe("legalFacts y fill", () => {
   });
 });
 
-describe("processorsFor y depositHolders", () => {
-  it("sin Koibox ni tarjeta: la web y el correo; con un solo cobrador, sin lista de titulares", () => {
+describe("processorsFor", () => {
+  it("sin Koibox ni tarjeta: la web y el correo", () => {
     const config = salonConfigSchema.parse(base);
     expect(processorsFor(config)).toEqual(["hosting", "email"]);
-    expect(depositHolders(config)).toEqual([]);
   });
 
-  it("con varios cobradores y tarjeta: Redsys y la lista de titulares", () => {
+  it("con algún cobrador con tarjeta: Redsys", () => {
     const config = salonConfigSchema.parse({
       ...base,
       contact: { whatsapp: "34600000000" },
@@ -47,6 +46,5 @@ describe("processorsFor y depositHolders", () => {
       },
     });
     expect(processorsFor(config)).toContain("redsys");
-    expect(depositHolders(config)).toEqual(["Salón", "Luz"]);
   });
 });
