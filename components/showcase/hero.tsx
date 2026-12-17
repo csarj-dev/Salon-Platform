@@ -72,7 +72,7 @@ export function Hero({ eyebrow, title, tagline, hero, locale, defaultLocale, chi
       <div className={cn("mx-auto w-full max-w-[75rem] px-5 py-10 md:px-8 md:py-16", hasPhoto && "text-white")}>
         <div className="max-w-xl">
           {eyebrow && <p className="mb-3 text-xs tracking-[0.12em] uppercase md:text-sm">{eyebrow}</p>}
-          <h1 className="font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance md:text-7xl">
+          <h1 className="font-display text-[2.75rem] leading-[1.02] font-semibold tracking-tight text-balance sm:text-5xl md:text-7xl">
             {title}
           </h1>
           <p className={cn("mt-4 max-w-md text-base md:text-lg", hasPhoto ? "text-white/85" : "text-muted-foreground")}>
