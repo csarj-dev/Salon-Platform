@@ -22,7 +22,7 @@ type Props = { locale: string; salonName: string };
 export async function PanelHeader({ locale, salonName }: Props) {
   const t = await getTranslations({ locale, namespace: "Admin.panel" });
   return (
-    <header className="border-b bg-card">
+    <header className="border-b bg-card print:hidden">
       <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 md:px-8">
         <Link
           href="/admin"

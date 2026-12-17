@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@/components/admin/panel-ui";
 import { PanelSkeleton } from "@/components/admin/panel-skeleton";
+import { PrintButton } from "@/components/admin/print-button";
 import { salonCollectors } from "@/lib/collectors";
 import { writesToKoibox } from "@/lib/koibox-sync";
 import { can, type Permission } from "@/lib/permissions";
+import { formatDateLong } from "@/lib/format";
 import { loadSalonConfig, type SalonConfig } from "@/lib/salon-config";
 import { requireStaff } from "@/lib/session";
 
@@ -30,8 +32,9 @@ const SECTIONS: { id: HelpId; permission?: Permission; when?: (c: SalonConfig) =
 ];
 type HelpId = "overview" | "agenda" | "new" | "change" | "deposits" | "payments" | "koibox" | "settings" | "users" | "faq";
 
-// Ayuda del panel: cómo se usa cada pantalla. Los textos están en messages (Admin.help) y son
-// la misma guía que se entrega en la formación.
+// Ayuda del panel: cómo se usa cada pantalla. Los textos están en messages (Admin.help) y son la
+// única copia de la guía: el documento de la formación es esta misma página impresa o guardada en
+// PDF (botón «Imprimir la guía»), así que no hay otro texto que mantener al día.
 export default async function HelpPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -39,7 +42,7 @@ export default async function HelpPage({ params }: Props) {
 
   return (
     <section className="space-y-6">
-      <PageHeader title={t("title")} description={t("intro")} />
+      <PageHeader title={t("title")} description={t("intro")} action={<PrintButton label={t("print")} />} />
       <Suspense fallback={<PanelSkeleton />}>
         <HelpContent locale={locale} />
       </Suspense>
@@ -53,8 +56,8 @@ async function HelpContent({ locale }: { locale: string }) {
   const shown = SECTIONS.filter((s) => (!s.permission || can(role, s.permission)) && (!s.when || s.when(config)));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
-      <nav aria-label={t("toc")} className="lg:sticky lg:top-4 lg:self-start">
+    <div className="grid gap-8 lg:grid-cols-[14rem_1fr] print:block">
+      <nav aria-label={t("toc")} className="lg:sticky lg:top-4 lg:self-start print:hidden">
         <p className="mb-2 text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase">{t("toc")}</p>
         <ul className="space-y-0.5 text-sm">
           {shown.map((s) => (
@@ -66,9 +69,17 @@ async function HelpContent({ locale }: { locale: string }) {
           ))}
         </ul>
       </nav>
-      <div className="max-w-3xl space-y-4">
+      <div className="max-w-3xl space-y-4 print:max-w-none">
+        {/* Solo en papel: de qué salón es y cuándo se imprimió */}
+        <p className="hidden text-sm text-muted-foreground print:block">
+          {t("printedFor", { salon: config.name, date: formatDateLong(new Date(), locale, config.timezone) })}
+        </p>
         {shown.map((s) => (
-          <article key={s.id} id={s.id} className="scroll-mt-4 space-y-3 rounded-xl border bg-card p-5 leading-relaxed">
+          <article
+            key={s.id}
+            id={s.id}
+            className="scroll-mt-4 space-y-3 rounded-xl border bg-card p-5 leading-relaxed print:break-inside-avoid print:border-0 print:p-0 print:pb-4"
+          >
             <h2 className="text-lg font-semibold">{t(`sections.${s.id}.title`)}</h2>
             {(t.raw(`sections.${s.id}.paragraphs`) as string[]).map((p) => (
               <p key={p}>{p}</p>
