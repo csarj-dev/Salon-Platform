@@ -1,5 +1,5 @@
 import { createTranslator } from "next-intl";
-import { appUrl } from "../app-url";
+import { appointmentUrl as urlOfAppointment, appUrl } from "../app-url";
 import { formatDateLong, formatDateTime, formatPrice } from "../format";
 import type { SalonConfig } from "../salon-config";
 import type { EmailMessage } from "./driver";
@@ -11,7 +11,9 @@ export type Messages = Record<string, unknown>;
 
 // deposit_saved: se le guardó el depósito al cobrarle el servicio entero en caja (o, si recepción
 // anuló la cita en Koibox, al decidir el equipo guardárselo)
-export type EmailKind = "confirmation" | "cancellation" | "reminder" | "rescheduled" | "deposit_saved";
+// deposit_pending: recepción creó la cita con enlace de pago; lleva el enlace y hasta cuándo
+export type EmailKind =
+  | "confirmation" | "cancellation" | "reminder" | "rescheduled" | "deposit_saved" | "deposit_pending";
 
 export type EmailData = {
   appointmentId: number;
@@ -29,6 +31,7 @@ export type EmailData = {
   staffName: string;
   priceCents: number;
   depositCents: number | null;
+  depositDueAt?: Date | null; // hasta cuándo se puede pagar (solo lo usa deposit_pending)
   // Al anular: lo que se le guardó del depósito y hasta cuándo (null = nada).
   // origin: "cancelled" (al anular) o "paid_in_full" (al cobrarle en caja el servicio entero)
   savedDeposit?: { cents: number; expiresAt: Date; origin?: string } | null;
@@ -91,7 +94,7 @@ export function buildAppointmentEmail(
     cancel && reschedule ? "common.changeNoticeSelf" : cancel ? "common.cancelNoticeSelf" : "common.cancelNotice",
     { hours: config.booking.cancellationNoticeHours },
   );
-  const appointmentUrl = `${base}/${data.locale}/booking/confirmed/${data.publicToken}`;
+  const appointmentUrl = urlOfAppointment(data.publicToken, data.locale, env);
 
   const contactLines: string[] = [salon];
   if (config.contact.email) contactLines.push(config.contact.email);
@@ -150,6 +153,22 @@ export function buildAppointmentEmail(
       button: { label: t("depositSaved.button"), url: `${base}/${data.locale}/services` },
     });
     return { subject: t("depositSaved.subject", { salon }), html, text };
+  }
+
+  if (kind === "deposit_pending") {
+    // Sin importe o sin plazo no hay nada que pedir: se corta y queda como fallido en email_log
+    if (data.depositCents === null || !data.depositDueAt) throw new Error("La cita no espera ningún depósito");
+    const amount = formatPrice(data.depositCents, data.locale, config.currency);
+    const due = formatDateTime(data.depositDueAt, data.locale, config.timezone);
+    const { html, text } = renderEmail({
+      ...layoutBase,
+      preheader: t("depositPending.preheader", { amount, due }),
+      intro: [t("depositPending.intro", { amount, due })],
+      rows,
+      outro: [t("depositPending.after")],
+      button: { label: t("depositPending.button"), url: appointmentUrl },
+    });
+    return { subject: t("depositPending.subject", { salon }), html, text };
   }
 
   const intro = [t(`${kind}.intro`)];

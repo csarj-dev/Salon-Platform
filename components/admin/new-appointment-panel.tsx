@@ -118,6 +118,9 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
   // La misma regla que el servidor: uno por categoría, sumando categorías distintas
   const depositCents = chosen.length > 0 ? depositForServices(chosen) : null;
 
+  // Queda pendiente: el correo que sale al crearla es el del enlace de pago, no la confirmación
+  const byLink = deposit === "link" && depositCents !== null;
+
   const member = p.catalog.staff.find((s) => s.id === staffId);
   const account = member?.koiboxAccount ? p.accounts[member.koiboxAccount] : undefined;
 
@@ -541,10 +544,10 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
           className="mt-0.5 size-4 shrink-0 accent-foreground"
         />
         <span className="text-sm">
-          <span className="font-medium">{t("sendEmail")}</span>
+          <span className="font-medium">{t(byLink ? "sendEmailLink" : "sendEmail")}</span>
           {!hasEmail ? (
             <span className="block text-xs text-muted-foreground">{t("sendEmailNoEmail")}</span>
-          ) : deposit === "link" && depositCents !== null ? (
+          ) : byLink ? (
             <span className="block text-xs text-muted-foreground">{t("sendEmailLater")}</span>
           ) : null}
         </span>

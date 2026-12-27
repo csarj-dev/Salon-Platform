@@ -154,10 +154,16 @@ export async function ConfirmationContent({ params, searchParams }: Props) {
                 </div>
               )}
               <p className="rounded-lg bg-muted p-3 text-sm leading-relaxed">
-                {t.rich("cardHold", {
-                  minutes: minutesLeft,
-                  b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
-                })}
+                {/* Las que crea recepción tienen horas de plazo: se dice hasta cuándo, no los minutos */}
+                {minutesLeft > 120 && view.depositDueAt
+                  ? t.rich("cardHoldUntil", {
+                      date: formatDateTime(view.depositDueAt, locale, zone),
+                      b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+                    })
+                  : t.rich("cardHold", {
+                      minutes: minutesLeft,
+                      b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+                    })}
               </p>
               <RetryPayment
                 token={token}

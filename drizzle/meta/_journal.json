@@ -267,6 +267,13 @@
       "when": 1797440100269,
       "tag": "0037_payment_paid_late",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798405000000,
+      "tag": "0038_email_deposit_pending",
+      "breakpoints": true
     }
   ]
 }

@@ -7,8 +7,12 @@ describe("resendKind", () => {
     expect(resendKind("cancelled")).toBe("cancellation");
   });
 
+  it("falta el depósito → el correo con el enlace de pago", () => {
+    expect(resendKind("pending_deposit")).toBe("deposit_pending");
+  });
+
   it("el resto de estados no se reenvía", () => {
-    for (const s of ["pending_deposit", "expired", "completed", "no_show"]) {
+    for (const s of ["expired", "completed", "no_show"]) {
       expect(resendKind(s)).toBeNull();
     }
   });

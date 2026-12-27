@@ -14,6 +14,7 @@ import {
   listDeposits,
   type DepositRow,
 } from "@/lib/deposit-db";
+import { depositLinks } from "@/lib/deposit-link";
 import { formatDateTime, formatPrice, formatTime, timeLeftParts } from "@/lib/format";
 import { koiboxCancellationsToDecide } from "@/lib/koibox-changes";
 import { can } from "@/lib/permissions";
@@ -103,17 +104,29 @@ async function DepositsContent({ locale }: { locale: string }) {
     if (p.kind === "hours") return t("left.hours", { hours: p.hours, minutes: p.minutes });
     return t("left.days", { days: p.days, hours: p.hours });
   };
-  const whatsappHref = (r: DepositRow, key: "contactPending" | "contactExpired") =>
-    buildWhatsAppLink(
+  // El enlace de cada una para pagar el depósito (la página de su cita)
+  const payLinks = await depositLinks(pending.map((r) => r.id), config, now);
+  const whatsappHref = (r: DepositRow, key: "contactPending" | "contactExpired") => {
+    const url = key === "contactPending" ? payLinks.get(r.id) : undefined;
+    const base = {
+      name: r.clientName,
+      salon: config.name,
+      id: r.id,
+      service: r.serviceName,
+      when: formatDateTime(r.startsAt, locale, zone),
+    };
+    return buildWhatsAppLink(
       toWhatsAppNumber(r.clientPhone, config.phoneCountryCode),
-      tWa(key, {
-        name: r.clientName,
-        salon: config.name,
-        id: r.id,
-        service: r.serviceName,
-        when: formatDateTime(r.startsAt, locale, zone),
-      }),
+      url
+        ? tWa("contactPayDeposit", {
+            ...base,
+            amount: money(r.depositCents),
+            due: formatDateTime(r.depositDueAt, locale, zone),
+            url,
+          })
+        : tWa(key, base),
     );
+  };
   const clientLink = (r: DepositRow) => (
     <Link href={`/admin/appointments/list?client=${r.clientId}`} className="font-medium underline-offset-4 hover:underline">
       {r.clientName}
