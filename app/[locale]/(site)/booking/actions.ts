@@ -14,6 +14,7 @@ import { pushNewWebBooking, writesToKoibox } from "@/lib/koibox-sync";
 import { startCardPayment } from "@/lib/card-payment";
 import { collectorForAppointment, collectorForStaff } from "@/lib/collectors-db";
 import { depositHoldHours, paysThroughWhatsApp } from "@/lib/deposit";
+import { depositTermsParts } from "@/lib/deposit-terms";
 import {
   checkDepositProof, requestDepositCode, verifyDepositCode, type SavedDepositUse,
 } from "@/lib/deposit-codes";
@@ -133,12 +134,10 @@ export async function submitBooking(
       ...toBookingOptions(config),
       depositHoldHours: depositHoldHours(collector.deposit.mode, config.booking.deposit),
       // El mismo texto que ve en la casilla, con el importe real: es el que se guarda con la cita
-      depositTermsText: (cents: number) =>
-        `${tb("depositTermsStrong", { amount: formatPrice(cents, locale, config.currency) })} ${
-          config.booking.deposit.saved
-            ? tb("depositTermsRestSaved", { hours: config.booking.cancellationNoticeHours })
-            : tb("depositTermsRest")
-        }`,
+      depositTermsText: (cents: number) => {
+        const terms = depositTermsParts(tb, cents, locale, config);
+        return `${terms.strong} ${terms.rest}`;
+      },
       savedDeposit,
     };
 

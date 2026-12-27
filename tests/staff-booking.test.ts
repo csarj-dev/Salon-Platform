@@ -10,6 +10,7 @@ import {
 } from "../db/schema";
 import type { SnapshotLoader } from "../lib/availability-koibox";
 import { depositLinks } from "../lib/deposit-link";
+import { acceptDepositTerms } from "../lib/deposit-terms";
 import { createKoiboxClient, type KoiboxApi } from "../lib/koibox/client";
 import { createFakeKoibox, type FakeKoibox } from "../lib/koibox/fake";
 import { RateLimiter } from "../lib/koibox/limits";
@@ -188,6 +189,26 @@ describe("createStaffAppointment", () => {
     // Sin reserva online no existe la página de la cita
     const noWeb = { ...config, booking: { ...config.booking, channels: [] } };
     expect((await depositLinks(ask, noWeb, NOW, env)).size).toBe(0);
+  });
+
+  it("las condiciones del depósito las acepta ella en su página: vale la primera vez", async () => {
+    const r = await book({ deposit: "link" });
+    if (!r.ok) throw new Error(`Debía crearse: ${r.reason}`);
+    expect(await row(r.appointmentId)).toMatchObject({ depositTermsAcceptedAt: null, depositTermsText: null });
+
+    await acceptDepositTerms(r.appointmentId, "No se devuelve", NOW);
+    await acceptDepositTerms(r.appointmentId, "Otro texto", new Date(NOW.getTime() + 60_000));
+    expect(await row(r.appointmentId)).toMatchObject({
+      depositTermsAcceptedAt: NOW,
+      depositTermsText: "No se devuelve",
+    });
+  });
+
+  it("una cita ya confirmada no guarda condiciones", async () => {
+    const r = await book({ deposit: "paid" });
+    if (!r.ok) throw new Error(`Debía crearse: ${r.reason}`);
+    await acceptDepositTerms(r.appointmentId, "No se devuelve", NOW);
+    expect((await row(r.appointmentId)).depositTermsAcceptedAt).toBeNull();
   });
 
   it("ya pagado: confirmada, con el importe y quién lo validó", async () => {

@@ -17,6 +17,7 @@ import { OpenWhatsAppOnce } from "@/components/booking/open-whatsapp-once";
 import { ClientCancel } from "@/components/booking/client-cancel";
 import { RetryPayment } from "@/components/booking/pay-redirect";
 import { clientChangeState } from "@/lib/client-changes";
+import { depositTermsParts } from "@/lib/deposit-terms";
 import { depositsSavedFrom } from "@/lib/deposit-credits";
 
 type Props = {
@@ -90,6 +91,19 @@ export async function ConfirmationContent({ params, searchParams }: Props) {
   // con ?pay=ok (dice que pagó: se espera a que Redsys lo confirme) o ?pay=ko (no se completó)
   const byCard = collector.deposit.mode === "card";
   const cardPending = view.status === "pending_deposit" && byCard;
+  // Si la cita la creó recepción, aún no aceptó las condiciones del depósito: casilla antes de pagar
+  const [tb, tLegal] = await Promise.all([
+    getTranslations({ locale, namespace: "Booking" }),
+    getTranslations({ locale, namespace: "Legal" }),
+  ]);
+  const terms =
+    cardPending && view.depositTermsAcceptedAt === null && view.depositCents !== null
+      ? {
+          ...depositTermsParts(tb, view.depositCents, locale, config),
+          linkLabel: tLegal("nav.bookingTerms"),
+          errorLabel: tb("errorDepositTerms"),
+        }
+      : null;
   const payParam = query.pay;
   const checking = cardPending && payParam === "ok";
   const failed = cardPending && payParam === "ko";
@@ -171,6 +185,7 @@ export async function ConfirmationContent({ params, searchParams }: Props) {
                 label={failed ? t("cardRetry", { amount: deposit }) : t("cardPay", { amount: deposit })}
                 pendingLabel={t("cardRetrying")}
                 errorLabel={t("cardRetryError")}
+                terms={terms}
               />
               <Link
                 href="/booking"
