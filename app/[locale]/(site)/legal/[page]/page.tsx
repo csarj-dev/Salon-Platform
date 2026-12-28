@@ -148,6 +148,8 @@ function BookingTerms({ config, locale, t }: { config: SalonConfig; locale: stri
         anyCardDeposit(config)
           ? t("bookingTerms.depositCard", { minutes: b.deposit.cardHoldMinutes })
           : t("bookingTerms.depositOther", { hours: b.deposit.holdHours }),
+        // Citas que crea recepción: se pagan por el enlace, con el plazo largo
+        anyCardDeposit(config) && t("bookingTerms.depositLink", { hours: b.deposit.holdHours }),
         t("bookingTerms.depositCounts"),
       )}
       {section(

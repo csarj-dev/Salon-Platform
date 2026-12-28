@@ -24,17 +24,14 @@ const config = {
     // Para probar en local sin tocar esto: BOOKING_AVAILABILITY=koibox en el .env
     availability: "local",
     // Depósitos: el importe se pone en cada servicio (npx tsx db/service-deposit.ts).
-    // Cómo se pagan va en payments (abajo). La política es de ejemplo hasta que el salón confirme la suya.
+    // Cómo se pagan va en payments (abajo). Sin `policy`: las condiciones de la
+    // reserva ya explican las reglas; solo hace falta si el salón quiere añadir algo suyo (es y en).
     deposit: {
       holdHours: 24,
       // Con tarjeta en la web: minutos que se guarda la hora mientras la clienta paga
       cardHoldMinutes: 15,
       // Depósito guardado si anula con 24 h o más (provisional hasta que lo confirmen las dueñas)
       saved: { months: 6 },
-      policy: {
-        es: "…", // la que ya tienes, sin cambios
-        en: "…",
-      },
     },
   },
   // Quién cobra los depósitos: una titular por cuenta de Koibox (cada una con su NIF y su TPV).

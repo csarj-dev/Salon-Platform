@@ -8,6 +8,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { appointment } from "@/db/schema";
 import { freeGapsFor } from "@/lib/agenda-gaps";
+import { isDepositOverdue } from "@/lib/deposit";
+import { hasAppointmentPage } from "@/lib/deposit-link";
 import { resendKind } from "@/lib/email/resend-kind";
 import { cancelAppointment, toChangeOptions } from "@/lib/appointment-changes";
 import { keepDepositAtTill, toSavedDepositOptions } from "@/lib/deposit-credits";
@@ -196,7 +198,8 @@ export type ResendResult =
   | { ok: true }
   | { ok: false; error: "invalid" | "notFound" | "notResendable" | "noEmail" | "sendFailed" };
 
-// Reenvía el correo que corresponde al estado de la cita (confirmación o cancelación).
+// Reenvía el correo que corresponde al estado de la cita (confirmación, cancelación o, si falta
+// el depósito, el enlace para pagarlo).
 // Se espera a que termine para decirle a quien lo pulsa si salió bien.
 export async function resendEmailAction(appointmentId: number): Promise<ResendResult> {
   const locale = await getLocale();
@@ -204,13 +207,17 @@ export async function resendEmailAction(appointmentId: number): Promise<ResendRe
   if (!idSchema.safeParse(appointmentId).success) return { ok: false, error: "invalid" };
 
   const [row] = await db
-    .select({ status: appointment.status })
+    .select({ status: appointment.status, depositDueAt: appointment.depositDueAt })
     .from(appointment)
     .where(eq(appointment.id, appointmentId));
   if (!row) return { ok: false, error: "notFound" };
 
   const kind = resendKind(row.status);
-  if (!kind) return { ok: false, error: "notResendable" };
+  // Con el plazo vencido, el enlace ya no sirve para pagar
+  if (!kind || isDepositOverdue(row, new Date())) return { ok: false, error: "notResendable" };
+  if (kind === "deposit_pending" && !hasAppointmentPage(await loadSalonConfig())) {
+    return { ok: false, error: "notResendable" };
+  }
 
   const outcome = await sendAppointmentEmail(appointmentId, kind);
   refresh(locale);
@@ -382,8 +389,8 @@ export type CreateStaffAppointmentResult =
   | { ok: false; reason: "koibox_rejected" | "server" };
 
 // Recepción crea una cita (varios servicios, duración propia, depósito a elegir).
-// `sendEmail`: mandarle la confirmación (solo si queda confirmada; con enlace de pago,
-// el correo sale al validar el depósito, como en la web).
+// `sendEmail`: si queda confirmada, la confirmación; con enlace de pago, «Falta el depósito» con el
+// enlace (la confirmación le llega al pagar o al validarlo, como en la web).
 export async function createStaffAppointmentAction(
   input: unknown,
   sendEmail = true,
@@ -407,9 +414,10 @@ export async function createStaffAppointmentAction(
       koibox = pushed.synced ? "synced" : "pending";
     }
 
-    if (sendEmail && result.status === "booked") {
+    const kind = result.status === "booked" ? "confirmation" : "deposit_pending";
+    if (sendEmail && (kind === "confirmation" || hasAppointmentPage(config))) {
       const appointmentId = result.appointmentId;
-      after(() => sendAppointmentEmail(appointmentId, "confirmation"));
+      after(() => sendAppointmentEmail(appointmentId, kind));
     }
     refresh(locale);
     return { ...result, koibox };

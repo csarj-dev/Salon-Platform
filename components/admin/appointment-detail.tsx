@@ -5,6 +5,7 @@ import type { KoiboxCardState } from "@/lib/koibox/card-state";
 import { KOIBOX_TONE } from "@/components/admin/appointment-marks";
 import { CancelButton } from "@/components/admin/cancel-button";
 import { CheckKoiboxButton } from "@/components/admin/check-koibox-button";
+import { CopyLinkButton } from "@/components/admin/copy-link-button";
 import { KeepDepositButton } from "@/components/admin/keep-deposit-button";
 import { RefundButton } from "@/components/admin/refund-button";
 import { textAction } from "@/components/admin/panel-ui";
@@ -15,6 +16,7 @@ import { formatDateLong, formatDateTime, formatPrice } from "@/lib/format";
 import { koiboxWorkKey } from "@/lib/koibox/card-state";
 import { paymentsForAppointment } from "@/lib/payments-db";
 import { depositPaidAt, depositsSavedFrom, depositsUsedBy, savedDepositExpiry } from "@/lib/deposit-credits";
+import { depositLinks } from "@/lib/deposit-link";
 import { loadSalonConfig } from "@/lib/salon-config";
 import { cn } from "@/lib/utils";
 import { buildWhatsAppLink, toWhatsAppNumber } from "@/lib/whatsapp-link";
@@ -119,6 +121,12 @@ export async function AppointmentDetail({
   const fmt = (d: Date) => formatDateTime(d, locale, zone);
   // Hasta cuándo vale un depósito guardado: meses vista, con el año
   const day = (d: Date) => formatDateLong(d, locale, zone);
+  // Falta el depósito: el enlace para pagarlo. Con él también se puede anular la cita, así que
+  // solo lo ve quien gestiona citas o depósitos.
+  const payLink =
+    data.status === "pending_deposit" && (canCancel || canValidate)
+      ? ((await depositLinks([data.id], config, new Date(now))).get(data.id) ?? null)
+      : null;
   const waKey =
     data.status === "expired" ? "contactExpired" : data.status === "pending_deposit" ? "contactPending" : "contactGeneric";
   // Con un depósito guardado de esta cita sin usar, el WhatsApp le cuenta eso (como el correo)
@@ -132,7 +140,18 @@ export async function AppointmentDetail({
           amount: formatPrice(savedLive.reduce((sum, s) => sum + s.amountCents, 0), locale, currency),
           date: day(new Date(Math.min(...savedLive.map((s) => s.expiresAt.getTime())))),
         })
-      : tWa(waKey, { name: data.clientName, salon: salonName, id: data.id, service: data.serviceName, when: fmt(data.startsAt) });
+      : payLink && data.depositCents !== null && data.depositDueAt
+        ? tWa("contactPayDeposit", {
+            name: data.clientName,
+            salon: salonName,
+            id: data.id,
+            service: data.serviceName,
+            when: fmt(data.startsAt),
+            amount: formatPrice(data.depositCents, locale, currency),
+            due: fmt(data.depositDueAt),
+            url: payLink,
+          })
+        : tWa(waKey, { name: data.clientName, salon: salonName, id: data.id, service: data.serviceName, when: fmt(data.startsAt) });
   const whatsappHref = buildWhatsAppLink(toWhatsAppNumber(data.clientPhone, phoneCountryCode), whatsappText);
 
   const dueSoon =
@@ -145,8 +164,12 @@ export async function AppointmentDetail({
   const showResend =
     canResend &&
     data.hasEmail === true &&
-    (data.status === "cancelled" || (data.status === "booked" && data.startsAt.getTime() > now));
-  const showNoEmail = data.hasEmail === false && (data.status === "booked" || data.status === "cancelled");
+    (data.status === "cancelled" ||
+      payLink !== null ||
+      (data.status === "booked" && data.startsAt.getTime() > now));
+  const showNoEmail =
+    data.hasEmail === false &&
+    (data.status === "booked" || data.status === "cancelled" || data.status === "pending_deposit");
 
   // «Guardar el depósito»: depósito pagado, sin devolver y sin nada guardado todavía, y además
   // - al cobrar en caja el servicio entero: cita ya empezada;
@@ -340,8 +363,9 @@ export async function AppointmentDetail({
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
       {showValidate && <ValidateButton appointmentId={data.id} />}
       <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={textAction()}>
-        {t("whatsapp")}
+        {payLink ? t("sendPayLink") : t("whatsapp")}
       </a>
+      {payLink && <CopyLinkButton url={payLink} label={t("copyPayLink")} copiedLabel={t("payLinkCopied")} />}
       {showResend && <ResendEmailButton appointmentId={data.id} />}
       {/* Con el depósito guardado para otra cita, el pago ya no se devuelve */}
       {canRefund &&

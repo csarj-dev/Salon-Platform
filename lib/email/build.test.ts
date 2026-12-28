@@ -120,6 +120,31 @@ describe("otros correos", () => {
   });
 });
 
+describe("falta el depósito (cita creada en el panel con enlace de pago)", () => {
+  const pending = { ...data, depositDueAt: new Date("2026-10-21T18:00:00Z") }; // en verano, UTC+1
+
+  it("dice cuánto, hasta cuándo, y el botón lleva a la página de la cita", () => {
+    const mail = build("deposit_pending", pending);
+    expect(mail.subject).toBe("Falta el depósito para confirmar tu cita en The Room");
+    expect(mail.text).toContain("15,00");
+    expect(mail.text).toContain("miércoles, 21 de octubre, 19:00");
+    expect(mail.text).toContain(`https://salon.example.com/es/booking/confirmed/${data.publicToken}`);
+    // Aún no está confirmada: sin calendario
+    expect(mail.attachments).toBeUndefined();
+  });
+
+  it("también en inglés", () => {
+    const mail = build("deposit_pending", { ...pending, locale: "en" }, en);
+    expect(mail.subject).toBe("Deposit needed to confirm your appointment at The Room");
+    expect(mail.text).toContain("https://salon.example.com/en/booking/confirmed/");
+  });
+
+  it("sin plazo o sin depósito no se manda", () => {
+    expect(() => build("deposit_pending")).toThrow();
+    expect(() => build("deposit_pending", { ...pending, depositCents: null })).toThrow();
+  });
+});
+
 describe("depósito guardado al cobrar el servicio entero", () => {
   const withSaved = { ...data, savedDeposit: { cents: 1500, expiresAt: new Date("2027-05-02T10:30:00Z") } };
 

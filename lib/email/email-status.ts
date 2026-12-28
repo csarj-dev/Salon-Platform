@@ -1,9 +1,10 @@
 import { desc, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { emailLog } from "../../db/schema";
+import type { EmailKind } from "./build";
 
 export type EmailStatusInfo = {
-  kind: "confirmation" | "cancellation" | "reminder" | "rescheduled" | "deposit_saved";
+  kind: EmailKind;
   status: "pending" | "sent" | "failed";
   error: string | null;
   at: Date;

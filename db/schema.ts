@@ -569,6 +569,8 @@ export const emailKind = pgEnum("email_kind", [
   "confirmation", "cancellation", "reminder", "rescheduled",
   // Se le guardó el depósito al cobrarle el servicio entero en caja
   "deposit_saved",
+  // Cita creada en el panel con enlace de pago: falta el depósito (lleva el enlace y el plazo)
+  "deposit_pending",
 ]);
 export const emailStatus = pgEnum("email_status", ["pending", "sent", "failed"]);
 

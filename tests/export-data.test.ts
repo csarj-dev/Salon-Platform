@@ -2,7 +2,9 @@ import "./test-env"; // tiene que ser el primer import
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, pgClient } from "../db";
-import { appointment, client, depositCredit, location, service, staff } from "../db/schema";
+import {
+  appointment, client, depositCredit, location, locationService, schedule, service, staff, staffService, timeOff,
+} from "../db/schema";
 import { buildExport } from "../lib/export-data";
 import { salonConfigSchema } from "../lib/salon-config";
 
@@ -17,9 +19,14 @@ const config = salonConfigSchema.parse({
   booking: {},
 });
 
+// Otros tests dejan filas: primero lo que apunta a profesionales, servicios y locales
 async function wipe() {
   await db.delete(depositCredit);
   await db.delete(appointment);
+  await db.delete(timeOff);
+  await db.delete(schedule);
+  await db.delete(locationService);
+  await db.delete(staffService);
   await db.delete(client);
   await db.delete(staff);
   await db.delete(service);

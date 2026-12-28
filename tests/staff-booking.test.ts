@@ -9,6 +9,8 @@ import {
   service, serviceCategory, staff, staffService, timeOff,
 } from "../db/schema";
 import type { SnapshotLoader } from "../lib/availability-koibox";
+import { depositLinks } from "../lib/deposit-link";
+import { acceptDepositTerms } from "../lib/deposit-terms";
 import { createKoiboxClient, type KoiboxApi } from "../lib/koibox/client";
 import { createFakeKoibox, type FakeKoibox } from "../lib/koibox/fake";
 import { RateLimiter } from "../lib/koibox/limits";
@@ -167,6 +169,46 @@ describe("createStaffAppointment", () => {
     const dueAt = new Date("2026-10-30T10:00:00Z"); // 24 h desde NOW
     expect(r).toMatchObject({ status: "pending_deposit", deposit: { cents: 1500, dueAt } });
     expect(await row(r.appointmentId)).toMatchObject({ status: "pending_deposit", depositCents: 1500, depositDueAt: dueAt });
+  });
+
+  it("el enlace de pago: la página de la cita, solo mientras espera el depósito y está a tiempo", async () => {
+    const link = await book({ deposit: "link" });
+    if (!link.ok) throw new Error(`Debía crearse: ${link.reason}`);
+    const paid = await book({ deposit: "paid", startsAt: at("15:00") });
+    if (!paid.ok) throw new Error(`Debía crearse: ${paid.reason}`);
+    const env = { APP_URL: "https://salon.example.com" };
+    const ask = [link.appointmentId, paid.appointmentId];
+    const { publicToken } = await row(link.appointmentId);
+
+    // Recepción no guarda idioma en la cita: el enlace va en el del salón
+    expect([...(await depositLinks(ask, config, NOW, env))]).toEqual([
+      [link.appointmentId, `https://salon.example.com/es/booking/confirmed/${publicToken}`],
+    ]);
+    // Pasado el plazo (24 h), ya no hay enlace
+    expect((await depositLinks(ask, config, new Date("2026-10-30T10:00:00Z"), env)).size).toBe(0);
+    // Sin reserva online no existe la página de la cita
+    const noWeb = { ...config, booking: { ...config.booking, channels: [] } };
+    expect((await depositLinks(ask, noWeb, NOW, env)).size).toBe(0);
+  });
+
+  it("las condiciones del depósito las acepta ella en su página: vale la primera vez", async () => {
+    const r = await book({ deposit: "link" });
+    if (!r.ok) throw new Error(`Debía crearse: ${r.reason}`);
+    expect(await row(r.appointmentId)).toMatchObject({ depositTermsAcceptedAt: null, depositTermsText: null });
+
+    await acceptDepositTerms(r.appointmentId, "No se devuelve", NOW);
+    await acceptDepositTerms(r.appointmentId, "Otro texto", new Date(NOW.getTime() + 60_000));
+    expect(await row(r.appointmentId)).toMatchObject({
+      depositTermsAcceptedAt: NOW,
+      depositTermsText: "No se devuelve",
+    });
+  });
+
+  it("una cita ya confirmada no guarda condiciones", async () => {
+    const r = await book({ deposit: "paid" });
+    if (!r.ok) throw new Error(`Debía crearse: ${r.reason}`);
+    await acceptDepositTerms(r.appointmentId, "No se devuelve", NOW);
+    expect((await row(r.appointmentId)).depositTermsAcceptedAt).toBeNull();
   });
 
   it("ya pagado: confirmada, con el importe y quién lo validó", async () => {

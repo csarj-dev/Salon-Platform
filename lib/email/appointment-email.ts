@@ -40,6 +40,7 @@ export async function loadEmailData(
       locale: appointment.locale,
       priceCents: appointment.priceAppliedCents,
       depositCents: appointment.depositCents,
+      depositDueAt: appointment.depositDueAt,
       serviceId: appointment.serviceId,
       serviceName: service.name,
       clientName: appointment.clientName,
@@ -101,6 +102,7 @@ export async function loadEmailData(
     staffName: row.staffName,
     priceCents: row.priceCents,
     depositCents: row.depositCents,
+    depositDueAt: row.depositDueAt,
     savedDeposit,
   };
 }
