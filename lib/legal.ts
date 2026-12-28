@@ -44,6 +44,12 @@ export function fill(text: string, facts: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (all, key: string) => facts[key] ?? all);
 }
 
+// Un párrafo de los textos legales: o texto, o { reviews: texto } si solo aplica con las valoraciones
+export type LegalParagraph = string | { reviews: string };
+export function paragraphsFor(paragraphs: LegalParagraph[], config: Pick<SalonConfig, "reviews">): string[] {
+  return paragraphs.flatMap((p) => (typeof p === "string" ? [p] : config.reviews.enabled ? [p.reviews] : []));
+}
+
 // Encargados del tratamiento que aplican a este salón (privacidad): siempre la web, la base de datos
 // y el correo; Koibox si se usa; Redsys si algún cobrador cobra con tarjeta.
 export function processorsFor(config: SalonConfig): ("hosting" | "email" | "koibox" | "redsys")[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fill, isLegalPage, legalFacts, legalKey, processorsFor } from "./legal";
+import { fill, isLegalPage, legalFacts, legalKey, paragraphsFor, processorsFor } from "./legal";
 import { salonConfigSchema } from "./salon-config";
 
 const base = { name: "Salón de prueba", timezone: "Europe/Madrid", locales: ["es"], defaultLocale: "es", booking: {} };
@@ -52,5 +52,13 @@ describe("processorsFor", () => {
       },
     });
     expect(processorsFor(config)).toContain("redsys");
+  });
+});
+
+describe("paragraphsFor", () => {
+  it("lo de las valoraciones, solo si el salón las usa", () => {
+    const text = ["Siempre", { reviews: "Con valoraciones" }];
+    expect(paragraphsFor(text, salonConfigSchema.parse(base))).toEqual(["Siempre"]);
+    expect(paragraphsFor(text, salonConfigSchema.parse({ ...base, reviews: { enabled: true } }))).toEqual(["Siempre", "Con valoraciones"]);
   });
 });

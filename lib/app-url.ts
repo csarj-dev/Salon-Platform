@@ -14,6 +14,15 @@ export function appointmentUrl(
   return `${appUrl(env)}/${locale}/booking/confirmed/${publicToken}`;
 }
 
+// Página para valorar una cita (el mismo enlace secreto), y la de no recibir más esos correos
+export function reviewUrl(
+  publicToken: string,
+  locale: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return `${appUrl(env)}/${locale}/review/${publicToken}`;
+}
+
 const LOCAL_HOST = /^(localhost|.+\.localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1?\])$/;
 
 // Corta el despliegue de producción (Vercel) si APP_URL falta, no es una dirección válida o apunta

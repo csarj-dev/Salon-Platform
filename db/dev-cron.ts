@@ -1,12 +1,12 @@
-// Solo para desarrollo: hace de planificador en local. Llama a los dos crons cada pocos minutos,
-// igual que Vercel en producción (vercel.json), para que los cambios de Koibox y los recordatorios
-// lleguen solos mientras se prueba.
+// Solo para desarrollo: hace de planificador en local. Llama a los crons cada pocos minutos,
+// igual que Vercel en producción (vercel.json), para que los cambios de Koibox los recordatorios
+// y los correos de valoración lleguen solos mientras se prueba.
 //   npm run dev:cron                 cada 2 minutos, contra http://localhost:3000
 //   npm run dev:cron -- --every 5    cada 5 minutos
 // Lee CRON_SECRET de .env (no lo enseña). Con el servidor en marcha (npm run dev) en otra terminal.
 import "dotenv/config";
 
-const ROUTES = ["/api/cron/koibox", "/api/cron/reminders"];
+const ROUTES = ["/api/cron/koibox", "/api/cron/reminders", "/api/cron/reviews"];
 
 function option(name: string): string | undefined {
   const i = process.argv.indexOf(name);

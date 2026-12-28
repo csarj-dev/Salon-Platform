@@ -36,6 +36,7 @@ const themeSchema = z.object({
   success: hex("#2f7d4a"),
   warning: hex("#a16207"),
   danger: hex("#b42318"),
+  star: hex("#a8741f"), // estrellas de las valoraciones
   radius: z
     .string()
     .regex(/^\d+(\.\d+)?(rem|px)$/, "Ejemplo: 0.5rem")
@@ -227,6 +228,20 @@ const emailSchema = z.object({
   reminders: z.boolean().default(true),
 });
 
+// Valoraciones de las clientas (lib/reviews.ts): se piden por correo al día siguiente de la cita.
+const reviewsSchema = z.object({
+  enabled: z.boolean().default(false),
+  // "auto": el comentario sale en la web en cuanto llega. "review": espera a que el equipo lo
+  // publique (las estrellas cuentan igual en la media).
+  publish: z.enum(["auto", "review"]).default("auto"),
+  // En la web, «Laminado de cejas con Lucía» (true) o solo el servicio (false)
+  showStaff: z.boolean().default(true),
+  // La portada no enseña nada hasta tener este número de valoraciones
+  minToShow: z.number().int().min(1).default(5),
+  // Enlace «Escribir una reseña» de Google de cada local, por su slug. Sin enlace, no se ofrece.
+  googleUrls: z.record(z.string(), z.url({ protocol: /^https$/ })).default({}),
+});
+
 export const salonConfigSchema = z
   .object({
     name: z.string().min(1),
@@ -293,6 +308,7 @@ export const salonConfigSchema = z
     // Sin `koibox` (o sin cuentas) el salón no usa Koibox
     koibox: koiboxSchema.prefault({}),
     email: emailSchema.prefault({}),
+    reviews: reviewsSchema.prefault({}),
     payments: paymentsSchema.prefault({}),
   })
   .superRefine((c, ctx) => {

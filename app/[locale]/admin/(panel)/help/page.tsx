@@ -25,12 +25,13 @@ const SECTIONS: { id: HelpId; permission?: Permission; when?: (c: SalonConfig) =
     permission: "deposits.manage",
     when: (c) => [...salonCollectors(c).byId.values()].some((x) => x.deposit.mode === "card"),
   },
+  { id: "reviews", permission: "reviews.manage", when: (c) => c.reviews.enabled },
   { id: "koibox", permission: "appointments.view", when: writesToKoibox },
   { id: "settings", permission: "settings.manage" },
   { id: "users", permission: "users.manage" },
   { id: "faq" },
 ];
-type HelpId = "overview" | "agenda" | "new" | "change" | "deposits" | "payments" | "koibox" | "settings" | "users" | "faq";
+type HelpId = "overview" | "agenda" | "new" | "change" | "deposits" | "payments" | "reviews" | "koibox" | "settings" | "users" | "faq";
 
 // Ayuda del panel: cómo se usa cada pantalla. Los textos están en messages (Admin.help) y son la
 // única copia de la guía: el documento de la formación es esta misma página impresa o guardada en

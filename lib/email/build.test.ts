@@ -204,3 +204,24 @@ describe("correo de cambio de hora", () => {
     expect(ics).toMatch(/SEQUENCE:\d+/);
   });
 });
+describe("correo para valorar la cita", () => {
+  const mail = build("review_request");
+  const link = "https://salon.example.com/es/review/0f8fad5b-d9cb-469f-a165-70867728950e";
+
+  it("una estrella por nota, cada una con su enlace, y la baja al pie", () => {
+    expect(mail.subject).toBe("¿Qué tal tu cita en The Room?");
+    expect(mail.text).toContain("lunes, 2 de noviembre con Marta (Diseño de cejas)");
+    for (const n of [1, 2, 3, 4, 5]) {
+      expect(mail.text).toContain(`${link}?stars=${n}`);
+      expect(mail.html).toContain(`href="${link}?stars=${n}"`);
+    }
+    expect(mail.text).toContain(`No recibir más estos correos: ${link}/stop`);
+    expect(mail.html).toContain(`href="${link}/stop"`);
+    expect(mail.attachments).toBeUndefined();
+  });
+
+  it("no enseña el precio ni el depósito, y sale en inglés si toca", () => {
+    expect(mail.text).not.toContain("45");
+    expect(build("review_request", { ...data, locale: "en" }, en).subject).toBe("How was your appointment at The Room?");
+  });
+});

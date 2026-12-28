@@ -272,6 +272,8 @@ export const client = pgTable("client", {
   phone: text("phone").notNull(),
   email: text("email"),
   consentAt: timestamp("consent_at", { withTimezone: true }),
+  // Pidió que no le preguntemos más por sus citas (enlace al pie del correo de valoración)
+  reviewEmailsOffAt: timestamp("review_emails_off_at", { withTimezone: true }),
 });
 
 // Cada turno dice en qué local trabaja la profesional
@@ -369,6 +371,9 @@ export const appointment = pgTable(
     koiboxPreviousAccount: text("koibox_previous_account"),
     // Última vez que se cambió la cita de hora (para el panel)
     rescheduledAt: timestamp("rescheduled_at", { withTimezone: true }),
+    // Cuándo se le pidió la valoración. Se apunta antes de enviar el correo: así dos ejecuciones a la
+    // vez no se lo mandan dos veces. Si el envío falla, se vacía para reintentarlo.
+    reviewAskedAt: timestamp("review_asked_at", { withTimezone: true }),
   },
   (t) => [
     check("ends_after_starts", sql`${t.endsAt} > ${t.startsAt}`),
@@ -571,6 +576,8 @@ export const emailKind = pgEnum("email_kind", [
   "deposit_saved",
   // Cita creada en el panel con enlace de pago: falta el depósito (lleva el enlace y el plazo)
   "deposit_pending",
+  // Al día siguiente de la cita: ¿qué tal fue? (lib/email/review-requests.ts)
+  "review_request",
 ]);
 export const emailStatus = pgEnum("email_status", ["pending", "sent", "failed"]);
 
@@ -597,6 +604,48 @@ export const emailLog = pgTable(
     uniqueIndex("email_log_reminder_once")
       .on(t.appointmentId)
       .where(sql`${t.kind} = 'reminder' AND ${t.status} <> 'failed'`),
+  ],
+);
+
+// Valoración de una cita: una por cita, la escribe la clienta desde su enlace. Las estrellas de las
+// que no son «solo para el salón» cuentan siempre en la media de la web; ocultar (o no aprobar
+// todavía) solo quita el comentario, para que la media no se pueda maquillar.
+export const review = pgTable(
+  "review",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    appointmentId: integer("appointment_id")
+      .notNull()
+      .unique()
+      .references(() => appointment.id, { onDelete: "cascade" }),
+    stars: smallint("stars").notNull(),
+    comment: text("comment"),
+    // "web" (con nombre e inicial), "anonymous" (en la web sin nombre) o "private" (solo el salón)
+    visibility: text("visibility").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    // Desde cuándo puede verse el comentario. Con reviews.publish "review", vacío hasta aprobarlo.
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    reply: text("reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    repliedBy: text("replied_by").references(() => user.id, { onDelete: "set null" }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenReason: text("hidden_reason"), // "insults" o "personal_data"
+    hiddenBy: text("hidden_by").references(() => user.id, { onDelete: "set null" }),
+    // El equipo ya la vio y no le queda nada por hacer (respondida, ocultada o marcada a mano)
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("review_created_idx").on(t.createdAt),
+    check("review_stars_range", sql`${t.stars} BETWEEN 1 AND 5`),
+    check("review_visibility_valid", sql`${t.visibility} IN ('web', 'anonymous', 'private')`),
+    check("review_comment_length", sql`${t.comment} IS NULL OR char_length(${t.comment}) BETWEEN 1 AND 600`),
+    check("review_reply_length", sql`${t.reply} IS NULL OR char_length(${t.reply}) BETWEEN 1 AND 600`),
+    // Ocultar exige un motivo de los permitidos
+    check(
+      "review_hidden_has_reason",
+      sql`(${t.hiddenAt} IS NULL AND ${t.hiddenReason} IS NULL) OR (${t.hiddenAt} IS NOT NULL AND ${t.hiddenReason} IN ('insults', 'personal_data') AND ${t.hiddenReason} IS NOT NULL)`,
+    ),
   ],
 );
 

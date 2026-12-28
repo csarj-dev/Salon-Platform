@@ -8,6 +8,8 @@ export const PERMISSIONS = {
   "deposits.manage": ["admin", "owner", "reception"],
   // Devolver un pago con tarjeta (mueve dinero: solo administración y dirección)
   "payments.refund": ["admin", "owner"],
+  // Valoraciones: verlas (con la media de cada profesional), responder y ocultar comentarios
+  "reviews.manage": ["admin", "owner"],
   "reports.view": ["admin", "owner"],
   // Ajustes del salón desde el panel: cobros y enlaces con Koibox
   "settings.manage": ["admin", "owner"],

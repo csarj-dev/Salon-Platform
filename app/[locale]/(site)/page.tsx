@@ -10,6 +10,7 @@ import { Section } from "@/components/showcase/section";
 import { Hero } from "@/components/showcase/hero";
 import { Gallery } from "@/components/showcase/gallery";
 import { FeaturedServices } from "@/components/showcase/featured-services";
+import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { LocationsSection } from "@/components/showcase/locations-section";
 import { JsonLd } from "@/components/json-ld";
 import { hasListedTeam, listLocationsWithHours } from "@/lib/catalog";
@@ -163,9 +164,14 @@ export default async function HomePage({ params }: Props) {
             <Gallery items={config.gallery} locale={locale} defaultLocale={config.defaultLocale} />
           </Section>
         )}
+
+        {/* 5. Lo que dicen las clientas; hasta tener unas cuantas, nada */}
+        <Suspense fallback={null}>
+          <ReviewsSection locale={locale} />
+        </Suspense>
       </div>
 
-      {/* 5. Locales, sobre un fondo algo más oscuro */}
+      {/* 6. Locales, sobre un fondo algo más oscuro */}
       <div className="border-y bg-muted">
         <div className="mx-auto max-w-[75rem] px-5 md:px-8">
           <Suspense fallback={<Skeleton className="my-10 h-56 w-full" />}>
@@ -174,7 +180,7 @@ export default async function HomePage({ params }: Props) {
         </div>
       </div>
 
-      {/* 6. La acción principal, otra vez, al final */}
+      {/* 7. La acción principal, otra vez, al final */}
       <section className="mx-auto flex max-w-[75rem] flex-col items-center gap-4 px-5 py-16 text-center md:px-8 md:py-20">
         <h2 className="font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">{t("ctaTitle")}</h2>
         <p className="max-w-lg text-muted-foreground md:text-lg">{t("ctaText")}</p>

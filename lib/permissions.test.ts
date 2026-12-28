@@ -34,6 +34,11 @@ describe("can", () => {
   it("la dueña ve informes", () => {
     expect(can("owner", "reports.view")).toBe(true);
   });
+  it("las valoraciones, administrador y dirección; recepción no", () => {
+    expect(can("admin", "reviews.manage")).toBe(true);
+    expect(can("owner", "reviews.manage")).toBe(true);
+    expect(can("reception", "reviews.manage")).toBe(false);
+  });
   it("sin rol no hay permisos", () => {
     expect(can(null, "appointments.view")).toBe(false);
     expect(can("user", "appointments.view")).toBe(false);

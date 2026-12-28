@@ -20,6 +20,92 @@
     "galleryTitle": "Our work",
     "locationsTitle": "Find us"
   },
+  "HomeReviews": {
+    "title": "What clients say",
+    "average": "{average} out of 5",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "stars": "{n} out of 5 stars",
+    "anonymous": "{salon} client",
+    "serviceWith": "{service} with {staff}",
+    "reply": "Reply from {salon}:",
+    "more": "See more reviews",
+    "rules": "Only people who have had an appointment can leave a review. We publish the good and the bad, except those the client prefers not to show. We only hide comments with insults or personal data, and their stars still count."
+  },
+  "Review": {
+    "metaTitle": "Rate your appointment",
+    "title": "How was your appointment, {name}?",
+    "what": "{service} with {staff} · {day}",
+    "stars": "Your rating",
+    "starLabel": "{n} out of 5",
+    "words": {
+      "1": "Bad",
+      "2": "Not great",
+      "3": "Good",
+      "4": "Very good",
+      "5": "Loved it"
+    },
+    "pick": "Choose from 1 to 5 stars",
+    "comment": "Tell us a bit more",
+    "optional": "(if you like)",
+    "where": "Where can we show it?",
+    "places": {
+      "web": "On the website, as “{name}”",
+      "anonymous": "On the website, without my name",
+      "private": "Only for the salon, not published"
+    },
+    "send": "Send review",
+    "save": "Save changes",
+    "sending": "Sending…",
+    "back": "Cancel",
+    "note": "You can change or delete it with this same link for {days} days.",
+    "privacy": "Privacy",
+    "thanks": "Thank you, {name}",
+    "saved": "We've saved your review.",
+    "outOf": "{n} out of 5 stars",
+    "shown": {
+      "web": "It shows on the website as “{name}”.",
+      "anonymous": "It shows on the website without your name.",
+      "private": "Only the salon can see it.",
+      "starsOnly": "Your stars count towards the average on the website.",
+      "waiting": "Your comment will appear on the website once the salon has reviewed it. Your stars already count towards the average.",
+      "hidden": "The salon has hidden your comment on the website. Your stars still count."
+    },
+    "change": "Change or delete it",
+    "remove": "Delete my review",
+    "confirmRemove": "Are you sure you want to delete it? This can't be undone.",
+    "removeYes": "Yes, delete it",
+    "removing": "Deleting…",
+    "removed": "We've deleted your review. It no longer counts or shows anywhere.",
+    "googleTitle": "Could you help us on Google too?",
+    "googleText": "That's where people who don't know us yet find us.",
+    "googlePaste": "You can paste what you've already written.",
+    "copy": "Copy my comment",
+    "copied": "Copied",
+    "copyError": "Couldn't copy it. Select the text and copy it by hand.",
+    "google": "Write on Google",
+    "wrongTitle": "Was something not as you wanted?",
+    "wrongText": "Message us and we'll look at it with you.",
+    "whatsapp": "Message us on WhatsApp",
+    "whatsappMessage": "Hi, this is {name}. I'm writing about my appointment on {day} ({service}).",
+    "bookAgain": "Book another appointment",
+    "closedTitle": "This link no longer works",
+    "closedText": "Reviews can be written or changed for {days} days. If you'd like to tell us something, get in touch.",
+    "notYetTitle": "You can't rate this appointment yet",
+    "notYetText": "You'll be able to once the appointment is marked as done.",
+    "stop": {
+      "metaTitle": "Review emails",
+      "title": "Shall we stop asking?",
+      "text": "We won't ask you to rate your appointments again. You'll still get the emails about your bookings (confirmation, changes and reminders).",
+      "button": "Stop receiving these emails",
+      "done": "Done. We won't ask you again."
+    },
+    "errors": {
+      "invalid": "Choose the stars and check the comment is under 600 characters.",
+      "notFound": "We can't find this appointment.",
+      "closed": "The link no longer works.",
+      "server": "It couldn't be saved. Please try again."
+    }
+  },
   "Nav": {
     "label": "Main",
     "services": "Services",
@@ -90,20 +176,23 @@
         {
           "title": "What data we keep",
           "paragraphs": [
-            "When you book: your name, mobile number and email, and the appointment details (service, professional, day and time). If you pay a deposit by card, the payment is processed by the bank: we never see or store your card details, only whether the payment went through and its reference."
+            "When you book: your name, mobile number and email, and the appointment details (service, professional, day and time). If you pay a deposit by card, the payment is processed by the bank: we never see or store your card details, only whether the payment went through and its reference.",
+            { "reviews": "If you rate your appointment: the stars, your comment and whether you want it shown on the website with your first name and surname initial, without your name, or only to the salon." }
           ]
         },
         {
           "title": "What for",
           "paragraphs": [
             "To manage your appointment: confirm it, send you a reminder and let you know if it changes or is cancelled, handle the deposit and reply when you contact us.",
-            "We do not use your data for advertising and we never sell it."
+            "We do not use your data for advertising and we never sell it.",
+            { "reviews": "If you have visited us, we email you the next day to ask how it went. It is one email per appointment and you can stop them from the email itself." }
           ]
         },
         {
           "title": "Legal basis",
           "paragraphs": [
-            "We process your data because it is necessary to provide the service you request when booking (Article 6.1.b GDPR). Invoices and payment records are kept because the law requires it (Article 6.1.c). The box in the form confirms that you have read this policy and the booking terms."
+            "We process your data because it is necessary to provide the service you request when booking (Article 6.1.b GDPR). Invoices and payment records are kept because the law requires it (Article 6.1.c). The box in the form confirms that you have read this policy and the booking terms.",
+            { "reviews": "We ask for your review based on our legitimate interest in knowing whether the service was good (Article 6.1.f), and you can object at any time. We publish it on the website only if you choose so (Article 6.1.a). You can change or delete it with the link in the email for 30 days and, after that, by writing to {email}." }
           ]
         },
         {
@@ -454,13 +543,15 @@
       "deposits": "Deposits",
       "payments": "Web bookings",
       "users": "Users",
+      "reviews": "Reviews",
+      "reviewsCount": "{count} to attend",
       "pendingCount": "{count} pending deposits",
       "collectors": "Payments",
       "koibox": "Koibox",
       "help": "Help"
     },
-    "help": {"title": "Help", "intro": "How to use the panel, screen by screen. You only see what your user can do.", "print": "Print the guide", "printedFor": "{salon} panel guide · {date}", "toc": "On this page", "sections": {"overview": {"title": "How it's organised", "paragraphs": ["At the top are the sections: Appointments (the diary), Deposits, Web bookings, Payments, Koibox and Users. Each person only sees the ones their user can use.", "The «Refresh» button reloads the screen's data without losing your place. Use it if someone has just changed something from another computer."]}, "agenda": {"title": "The diary", "paragraphs": ["In Appointments choose Day, Week or Month, and move between days with the arrows. «Today» brings you back to today.", "At the top you can filter by location and choose whether to show only the professionals working that day or all of them.", "Each appointment is coloured by status: confirmed, deposit missing, not up to date in Koibox… The legend is above the diary. Grey bands are absences or blocks, and free gaps show in white.", "Click an appointment to open its details on the right: the client, the services, the deposit, the emails sent and whether it's up to date in Koibox. In the List view you can search by name or phone and see all of a client's appointments."]}, "new": {"title": "Creating an appointment", "paragraphs": ["Click «+ New appointment» or a free gap in the diary (the professional, day and time are filled in).", "Type the client's mobile: if she has been before, her name and email appear. However you type it (with +34, with spaces…), it's the same client.", "Choose one or more services, in the order they are done. The duration is their sum, but you can change it.", "Deposit: «Send the payment link by WhatsApp» (its details open with the button to send it; the appointment stays as «Deposit pending» until she pays and, if she doesn't pay in time, it cancels itself), «Already paid» or «No deposit». If the client has a saved deposit that is valid for those services, you also get «Use their saved deposit»: the appointment is confirmed with nothing more to pay. If she has an email, she gets the confirmation or, if the deposit is pending, the link to pay it.", "If the time is outside the shift, during an absence or over a block, the panel warns you and asks you to confirm."]}, "change": {"title": "Moving, cancelling and notifying", "paragraphs": ["To change the time, day, duration or professional, open the details and click «Move appointment», or drag it in the diary. The client gets an email with the change.", "To cancel, use the button in the details. If she had paid the deposit and cancels in time, you can click «Save the deposit» so she can use it for another appointment.", "From the details you can also resend the last email or write to her on WhatsApp with a ready-made message."]}, "deposits": {"title": "Deposits", "paragraphs": ["Here are the appointments waiting for the deposit, with the time they have left. When the client pays by Bizum or bank transfer, click «Validate deposit» and the appointment is confirmed.", "If she doesn't pay in time, the appointment expires and the slot is freed. Those expired in the last 14 days are listed below, in case you want to contact her.", "Deposits paid by card on the website are confirmed automatically: no need to validate them.",
-            "Under «Saved» are the deposits of clients who cancelled in time or paid the whole service at the till: which ones can be used, which were used (and on which appointment) and which expired. Those expiring soon come first, with «Remind them» to message the client on WhatsApp."]}, "payments": {"title": "Web bookings (card payments)", "paragraphs": ["Everything charged by card on the website, week by week and by account. Each payment shows whether it's recorded as an «Online» sale in Koibox («Reconciled») or what's missing.", "If the red «Payments that arrived late» box appears, the bank charged when the appointment was no longer waiting for the deposit (for example, because it had expired). Open the appointment and refund it or talk to the client.", "To refund a payment, open the appointment details and click «Refund». Only the owners can do it."]}, "koibox": {"title": "Koibox", "paragraphs": ["Website and panel appointments are recorded in Koibox automatically, in the account of the professional doing the service.", "What you change in Koibox reaches the panel on its own: a cancelled or moved appointment, or one marked as done or as a no-show. It usually arrives instantly, otherwise within 15 minutes. To avoid waiting, click «Check in Koibox» in the details.", "Appointments created directly in Koibox appear in grey in the diary. To manage them from here (emails, deposit), click «Manage from the app».", "If an appointment didn't reach Koibox, its details say so and you can click «Retry». If Koibox doesn't respond, the diary shows a notice and keeps working with our data."]}, "settings": {"title": "Payments and Koibox (owners)", "paragraphs": ["In Payments you see who charges each professional's deposits and how (card or instructions).", "In Koibox → «Match with Koibox» each professional and service is linked to its Koibox counterpart. Without that link, that professional or service has no times on the website."]}, "users": {"title": "Users", "paragraphs": ["This is where the team is added and what each person can do is chosen (reception, owner…). Everyone signs in with their own email and password: don't share users."]}, "faq": {"title": "If something isn't working", "paragraphs": ["«I can't see a change someone just made»: click «Refresh».", "«The client didn't get the email»: the details show whether and when it was sent. Check the address and click «Resend email».", "«A professional has no times on the website»: check she has a shift that day and, if you use Koibox, that she is linked in «Match with Koibox».", "For anything else, write to whoever gives you support with a screenshot."]}}},
+    "help": {"title": "Help", "intro": "How to use the panel, screen by screen. You only see what your user can do.", "print": "Print the guide", "printedFor": "{salon} panel guide · {date}", "toc": "On this page", "sections": {"overview": {"title": "How it's organised", "paragraphs": ["At the top are the sections: Appointments (the diary), Deposits, Web bookings, Reviews, Payments, Koibox and Users. Each person only sees the ones their user can use.", "The «Refresh» button reloads the screen's data without losing your place. Use it if someone has just changed something from another computer."]}, "agenda": {"title": "The diary", "paragraphs": ["In Appointments choose Day, Week or Month, and move between days with the arrows. «Today» brings you back to today.", "At the top you can filter by location and choose whether to show only the professionals working that day or all of them.", "Each appointment is coloured by status: confirmed, deposit missing, not up to date in Koibox… The legend is above the diary. Grey bands are absences or blocks, and free gaps show in white.", "Click an appointment to open its details on the right: the client, the services, the deposit, the emails sent and whether it's up to date in Koibox. In the List view you can search by name or phone and see all of a client's appointments."]}, "new": {"title": "Creating an appointment", "paragraphs": ["Click «+ New appointment» or a free gap in the diary (the professional, day and time are filled in).", "Type the client's mobile: if she has been before, her name and email appear. However you type it (with +34, with spaces…), it's the same client.", "Choose one or more services, in the order they are done. The duration is their sum, but you can change it.", "Deposit: «Send the payment link by WhatsApp» (its details open with the button to send it; the appointment stays as «Deposit pending» until she pays and, if she doesn't pay in time, it cancels itself), «Already paid» or «No deposit». If the client has a saved deposit that is valid for those services, you also get «Use their saved deposit»: the appointment is confirmed with nothing more to pay. If she has an email, she gets the confirmation or, if the deposit is pending, the link to pay it.", "If the time is outside the shift, during an absence or over a block, the panel warns you and asks you to confirm."]}, "change": {"title": "Moving, cancelling and notifying", "paragraphs": ["To change the time, day, duration or professional, open the details and click «Move appointment», or drag it in the diary. The client gets an email with the change.", "To cancel, use the button in the details. If she had paid the deposit and cancels in time, you can click «Save the deposit» so she can use it for another appointment.", "From the details you can also resend the last email or write to her on WhatsApp with a ready-made message."]}, "deposits": {"title": "Deposits", "paragraphs": ["Here are the appointments waiting for the deposit, with the time they have left. When the client pays by Bizum or bank transfer, click «Validate deposit» and the appointment is confirmed.", "If she doesn't pay in time, the appointment expires and the slot is freed. Those expired in the last 14 days are listed below, in case you want to contact her.", "Deposits paid by card on the website are confirmed automatically: no need to validate them.",
+            "Under «Saved» are the deposits of clients who cancelled in time or paid the whole service at the till: which ones can be used, which were used (and on which appointment) and which expired. Those expiring soon come first, with «Remind them» to message the client on WhatsApp."]}, "payments": {"title": "Web bookings (card payments)", "paragraphs": ["Everything charged by card on the website, week by week and by account. Each payment shows whether it's recorded as an «Online» sale in Koibox («Reconciled») or what's missing.", "If the red «Payments that arrived late» box appears, the bank charged when the appointment was no longer waiting for the deposit (for example, because it had expired). Open the appointment and refund it or talk to the client.", "To refund a payment, open the appointment details and click «Refund». Only the owners can do it."]}, "reviews": {"title":"Reviews","paragraphs":["The day after the appointment, if it is marked as done in Koibox, the client gets an email to rate it from 1 to 5 stars. There's nothing to do: it's one email per appointment and she can ask us to stop.","She decides whether it shows on the website with her name («Laura G.»), without it, or only to you. She can change or delete it for 30 days.","«To attend» lists those with a comment you haven't replied to yet, and low ratings only you can see. «Reply» publishes your answer under her comment; those only for the salon get a WhatsApp message instead. If no answer is needed, click «Already dealt with».","«Hide comment» is only for insults or personal data. The stars still count towards the average: the law doesn't allow hiding bad reviews."]}, "koibox": {"title": "Koibox", "paragraphs": ["Website and panel appointments are recorded in Koibox automatically, in the account of the professional doing the service.", "What you change in Koibox reaches the panel on its own: a cancelled or moved appointment, or one marked as done or as a no-show. It usually arrives instantly, otherwise within 15 minutes. To avoid waiting, click «Check in Koibox» in the details.", "Appointments created directly in Koibox appear in grey in the diary. To manage them from here (emails, deposit), click «Manage from the app».", "If an appointment didn't reach Koibox, its details say so and you can click «Retry». If Koibox doesn't respond, the diary shows a notice and keeps working with our data."]}, "settings": {"title": "Payments and Koibox (owners)", "paragraphs": ["In Payments you see who charges each professional's deposits and how (card or instructions).", "In Koibox → «Match with Koibox» each professional and service is linked to its Koibox counterpart. Without that link, that professional or service has no times on the website."]}, "users": {"title": "Users", "paragraphs": ["This is where the team is added and what each person can do is chosen (reception, owner…). Everyone signs in with their own email and password: don't share users."]}, "faq": {"title": "If something isn't working", "paragraphs": ["«I can't see a change someone just made»: click «Refresh».", "«The client didn't get the email»: the details show whether and when it was sent. Check the address and click «Resend email».", "«A professional has no times on the website»: check she has a shift that day and, if you use Koibox, that she is linked in «Match with Koibox».", "For anything else, write to whoever gives you support with a screenshot."]}}},
     "status": {
       "booked": "Confirmed",
       "pending_deposit": "Deposit due",
@@ -601,7 +692,8 @@
           "reminder": "Reminder",
           "rescheduled": "Change confirmation",
           "deposit_saved": "Saved deposit",
-          "deposit_pending": "Deposit pending"
+          "deposit_pending": "Deposit pending",
+          "review_request": "Review request"
         }
       }
     },
@@ -972,6 +1064,70 @@
         "cancelled": "No cancelled or expired appointments."
       }
     },
+    "reviews": {
+      "title": "Reviews",
+      "intro": "They are requested by email the day after the appointment. {publish, select, auto {They appear on the website as soon as they arrive; here} other {The stars count from the start; the comment appears on the website when you publish it. Here}} you can reply, or hide a comment with insults or personal data.",
+      "introOff": "They are not being requested or shown on the website: they are turned off in the salon settings.",
+      "average": "Average of all",
+      "outOf": "{average} out of 5",
+      "none": "None yet",
+      "count": "{count, plural, one {# review} other {# reviews}}",
+      "inWeb": "the website shows {average}",
+      "notInWeb": "the website shows them from {min} on",
+      "spread": "How they are spread",
+      "starsRow": "{n, plural, one {# star} other {# stars}}",
+      "byStaff": "By professional",
+      "tabsLabel": "Which reviews to see",
+      "tabs": {
+        "all": "All · {count}",
+        "todo": "To attend · {count}",
+        "low": "3 stars or fewer · {count}",
+        "hidden": "Hidden · {count}"
+      },
+      "staff": "Professional",
+      "allStaff": "All professionals",
+      "stars": "{n} out of 5 stars",
+      "serviceWith": "{service} with {staff}",
+      "noComment": "No comment",
+      "yourReply": "Your reply:",
+      "place": {
+        "web": "On the website",
+        "anonymous": "On the website, no name",
+        "private": "Only for the salon",
+        "hidden": "Comment hidden",
+        "waiting": "Comment not published"
+      },
+      "reasons": {
+        "insults": "insults",
+        "personal_data": "personal data"
+      },
+      "reply": "Reply",
+      "editReply": "Change the reply",
+      "replyLabel": "Your reply to {name} (shown on the website)",
+      "saveReply": "Save reply",
+      "removeReply": "Remove the reply",
+      "cancel": "Cancel",
+      "hide": "Hide comment",
+      "hideQuestion": "What does the comment contain?",
+      "hideInsults": "Insults",
+      "hidePersonal": "Personal data",
+      "hideNote": "The stars still count towards the average. If it's just a low rating, reply instead: hiding the bad ones misleads readers and the law doesn't allow it.",
+      "show": "Show it again",
+      "publish": "Publish comment",
+      "handled": "Already dealt with",
+      "whatsapp": "Message on WhatsApp",
+      "whatsappLabel": "Message {name} on WhatsApp",
+      "whatsappMessage": "Hi {name}, this is {salon}. Thank you for telling us how your appointment went ({service}). We'd like to talk it over with you.",
+      "saving": "Saving…",
+      "empty": "There are none in this section.",
+      "emptyStaff": "There are none in this section for that professional.",
+      "limited": "Showing the {count} most recent.",
+      "errors": {
+        "invalid": "Check what you've written: up to 600 characters.",
+        "notFound": "That review is gone or has changed. Click «Refresh».",
+        "server": "It couldn't be saved. Please try again."
+      }
+    },
     "whatsapp": {
       "savedDepositReminder": "Hi {name}, this is {salon}. A reminder that you have a saved deposit of {amount} {what, select, none {} other {({what}) }}that you can use until {date}. Reply and we will find you a time, or book online and choose “I have a saved deposit”.",
       "savedDepositExpired": "Hi {name}, this is {salon}. Your saved deposit of {amount} expired on {date}. If you would like to book again, reply and we will help you.",
@@ -1330,6 +1486,9 @@
         "payments": {
           "refund": { "label": "Refund payments", "hint": "Refund a card payment back to the card" }
         },
+        "reviews": {
+          "manage": { "label": "Reviews", "hint": "See ratings, reply and hide comments" }
+        },
         "reports": {
           "view": { "label": "Reports", "hint": "When they exist" }
         },
@@ -1350,6 +1509,19 @@
     }
   },
   "Email": {
+    "reviewRequest": {
+      "subject": "How was your appointment at {salon}?",
+      "preheader": "It takes less than a minute.",
+      "intro": "Thank you for coming. How was your appointment on {day} with {staff} ({service})?",
+      "stars": "Tap the stars you'd give it",
+      "starLabel": "{n, plural, one {# star} other {# stars}}",
+      "low": "Bad",
+      "high": "Very good",
+      "howTo": "It takes less than a minute and you don't need an account. Afterwards you can add a comment and choose whether it shows on the website.",
+      "expires": "The link works for {days} days and is only for this appointment.",
+      "stopText": "Would you rather we didn't ask?",
+      "stop": "Stop receiving these emails"
+    },
     "depositPending": {"subject": "Deposit needed to confirm your appointment at {salon}", "preheader": "Pay {amount} before {due} to confirm it.", "intro": "We're holding your slot, but we still need the {amount} deposit to confirm your appointment. You can pay it until {due}; after that, the slot is released.", "after": "As soon as we receive it, we'll send you the confirmation.", "button": "Pay the deposit"},
     "depositCode": {"subject": "Your code: {code} · {salon}", "preheader": "Your code is {code}", "greeting": "Hello,", "intro": "Here is your code to use your saved {amount} deposit at {salon}:", "codeLabel": "Code", "expires": "It expires in 10 minutes.", "ignore": "If you didn't ask for it, ignore this email: nobody can use your deposit without the code."},
     "depositSaved": {"subject": "We've saved your deposit · {salon}", "preheader": "{amount} for your next appointment, until {date}.", "intro": "Since you paid the full price of your appointment on {when} ({service}), your {amount} deposit is saved for your next appointment for the same services, until {date}.", "introCancelled": "Your appointment on {when} ({service}) was cancelled and your {amount} deposit is saved for your next appointment for the same services, until {date}.", "howTo": "To use it, choose “I have a saved deposit” when booking online: we'll email you a code.", "button": "Book an appointment"},

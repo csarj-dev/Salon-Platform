@@ -9,14 +9,14 @@ import { Link } from "@/i18n/navigation";
 import { appUrl } from "@/lib/app-url";
 import { formatDateLong } from "@/lib/format";
 import {
-  LEGAL_PAGES, anyCardDeposit, fill, isLegalPage, legalFacts, legalKey, processorsFor,
+  LEGAL_PAGES, anyCardDeposit, fill, isLegalPage, legalFacts, legalKey, paragraphsFor, processorsFor, type LegalParagraph,
 } from "@/lib/legal";
 import { loadSalonConfig, type SalonConfig } from "@/lib/salon-config";
 import { alternatesFor } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 type Props = { params: Promise<{ locale: string; page: string }> };
-type Section = { title: string; paragraphs: string[]; processors?: boolean };
+type Section = { title: string; paragraphs: LegalParagraph[]; processors?: boolean };
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) => LEGAL_PAGES.map((page) => ({ locale, page })));
@@ -97,7 +97,7 @@ async function LegalContent({ params }: Props) {
             (t.raw(`${key}.sections`) as Section[]).map((s) => (
               <section key={s.title} className="space-y-3">
                 <h2 className="text-lg font-semibold">{s.title}</h2>
-                {s.paragraphs.map((p) => (
+                {paragraphsFor(s.paragraphs, config).map((p) => (
                   <p key={p}>{fill(p, facts)}</p>
                 ))}
                 {s.processors && (

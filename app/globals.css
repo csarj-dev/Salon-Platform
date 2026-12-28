@@ -31,6 +31,7 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-star: var(--star);
   --color-danger: var(--danger);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -71,6 +72,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --success: #2f7d4a;
   --warning: #a16207;
+  --star: #a8741f;
   --danger: #b42318;
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);

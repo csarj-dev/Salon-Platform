@@ -36,7 +36,7 @@ jobs:
             exit 0
           fi
           status=0
-          for path in /api/cron/koibox /api/cron/reminders; do
+          for path in /api/cron/koibox /api/cron/reminders /api/cron/reviews; do
             code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 120 \
               -H "Authorization: Bearer $CRON_SECRET" "$CRON_URL$path") || code=000
             echo "$path → $code"

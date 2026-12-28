@@ -23,6 +23,7 @@ export function themeToCssVars(t: SalonConfig["theme"]): Record<string, string> 
     "--radius": t.radius,
     "--success": t.success,
     "--warning": t.warning,
+    "--star": t.star,
     "--danger": t.danger,
     "--destructive": t.danger,
     // Títulos grandes: Geist (sans) o Cormorant Garamond (serif), cargadas en el layout
