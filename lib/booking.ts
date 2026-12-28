@@ -1,12 +1,13 @@
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { db } from "../db";
-import { depositCode, depositCredit, location, service } from "../db/schema";
+import { depositCode, location, service } from "../db/schema";
 import { insertAppointment, resolveServices, upsertClient } from "./appointment-create";
 import { bookingInputSchema } from "./booking-schema";
 import { getAvailabilityForDay, type AvailabilityOptions } from "./availability-db";
 import { depositDueAt } from "./deposit";
 import type { SavedDepositUse } from "./deposit-codes";
+import { spendDeposits } from "./deposit-credits";
 import { toAvailabilityOptions, type AvailabilitySource, type SalonConfig } from "./salon-config";
 
 export type BookingOptions = AvailabilityOptions & {
@@ -204,23 +205,13 @@ export async function createAppointment(
       if (paidWithSaved && opts.savedDeposit) {
         const { creditIds, codeId } = opts.savedDeposit;
         // Cada depósito guardado y el código, una sola vez: si otra reserva se adelantó, nada
-        const used = await tx
-          .update(depositCredit)
-          .set({ usedAt: now, usedAppointmentId: created.id })
-          .where(
-            and(
-              inArray(depositCredit.id, creditIds),
-              isNull(depositCredit.usedAt),
-              gt(depositCredit.expiresAt, now),
-            ),
-          )
-          .returning({ id: depositCredit.id });
+        const spent = await spendDeposits(tx, creditIds, created.id, now);
         const consumed = await tx
           .update(depositCode)
           .set({ consumedAt: now })
           .where(and(eq(depositCode.id, codeId), isNull(depositCode.consumedAt)))
           .returning({ id: depositCode.id });
-        if (used.length !== creditIds.length || consumed.length === 0) throw new SavedDepositGone();
+        if (!spent || consumed.length === 0) throw new SavedDepositGone();
       }
 
       return { created, deposit, paidWithSaved };

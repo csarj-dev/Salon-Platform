@@ -22,9 +22,11 @@ import {
   koiboxPanelApiFor, pushNewWebBooking, retryKoiboxSync, syncKoiboxChange, syncPendingKoibox, writesToKoibox,
 } from "@/lib/koibox-sync";
 import {
-  createStaffAppointment, findClientByPhone, type ClientLookup, type StaffBookingResult,
+  createStaffAppointment, findClientByPhone, savedDepositFor, type ClientLookup, type StaffBookingResult,
 } from "@/lib/staff-booking";
+import { hasSeveralCollectors, salonCollectors } from "@/lib/collectors";
 import { loadSalonConfig } from "@/lib/salon-config";
+import { listSavedDeposits } from "@/lib/saved-deposits";
 import { requireStaff } from "@/lib/session";
 import { sendAppointmentEmail } from "@/lib/email/appointment-email";
 import {
@@ -39,7 +41,7 @@ const idSchema = z.number().int().positive();
 const reasonSchema = z.string().trim().max(300).optional();
 
 function refresh(locale: string) {
-  revalidatePath(`/${locale}/admin/deposits`);
+  revalidatePath(`/${locale}/admin/deposits`, "layout"); // Esperando pago y Guardados
   revalidatePath(`/${locale}/admin/appointments`, "layout"); // la Agenda y la Lista (/list)
   revalidatePath(`/${locale}/admin/koibox`); // la pestaña "Pendiente" de Koibox
 }
@@ -427,13 +429,54 @@ export async function createStaffAppointmentAction(
   }
 }
 
+// Con los depósitos que tiene guardados sin usar (vacío si el salón no los guarda)
+export type PanelClientLookup =
+  | (NonNullable<ClientLookup> & {
+      saved: { id: number; amountCents: number; validFor: string | null; expiresAt: Date; collector: string | null }[];
+    })
+  | null;
+
 // Al escribir el teléfono en «Nueva cita»: ¿ya es clienta?
-export async function findClientByPhoneAction(phone: string): Promise<ClientLookup> {
+export async function findClientByPhoneAction(phone: string): Promise<PanelClientLookup> {
   const locale = await getLocale();
   await requireStaff(locale, "appointments.manage");
   if (typeof phone !== "string") return null;
   const config = await loadSalonConfig();
-  return findClientByPhone(phone, config.phoneCountryCode);
+  const found = await findClientByPhone(phone, config.phoneCountryCode);
+  if (!found) return null;
+  if (!config.booking.deposit.saved) return { ...found, saved: [] };
+  const rows = await listSavedDeposits("available", { locale, now: new Date(), clientId: found.id });
+  const several = hasSeveralCollectors(config);
+  const { byId } = salonCollectors(config);
+  return {
+    ...found,
+    saved: rows.map((r) => ({
+      id: r.id,
+      amountCents: r.amountCents,
+      validFor: r.validFor,
+      expiresAt: r.expiresAt,
+      collector: several ? (byId.get(r.collector)?.label ?? r.collector) : null,
+    })),
+  };
+}
+
+const savedDepositQuery = z.object({
+  phone: z.string().max(30),
+  staffId: idSchema,
+  serviceIds: z.array(idSchema).min(1).max(20),
+});
+
+// «Nueva cita»: ¿alguno de sus depósitos guardados paga el de estos servicios con esta profesional?
+// Al crear la cita se vuelve a comprobar (lib/staff-booking.ts).
+export async function savedDepositForAction(input: unknown): Promise<{ cents: number } | null> {
+  const locale = await getLocale();
+  await requireStaff(locale, "appointments.manage");
+  const parsed = savedDepositQuery.safeParse(input);
+  if (!parsed.success) return null;
+  const config = await loadSalonConfig();
+  if (!config.booking.deposit.saved) return null;
+  const match = await savedDepositFor(parsed.data, config);
+  return match && { cents: match.cents };
 }
 
 // ---- Mover una cita desde el panel (arrastrar, estirar o el formulario «Mover cita») ----
