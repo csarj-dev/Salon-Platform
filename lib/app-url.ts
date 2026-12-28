@@ -13,3 +13,19 @@ export function appointmentUrl(
 ): string {
   return `${appUrl(env)}/${locale}/booking/confirmed/${publicToken}`;
 }
+
+const LOCAL_HOST = /^(localhost|.+\.localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1?\])$/;
+
+// Corta el despliegue de producción (Vercel) si APP_URL falta, no es una dirección válida o apunta
+// a este ordenador: sin ella, los enlaces de pago y los avisos de Redsys saldrían a localhost sin
+// avisar. Se llama desde next.config.ts. En local y en las previews no hace nada.
+export function assertProductionAppUrl(env: Record<string, string | undefined> = process.env): void {
+  if (env.VERCEL_ENV !== "production") return;
+  const raw = env.APP_URL?.trim();
+  const fix = "Ponla en Vercel (Production) con el dominio público, p. ej. https://tu-dominio, y vuelve a desplegar.";
+  if (!raw) throw new Error(`Falta APP_URL. ${fix}`);
+  if (!/^https?:\/\//i.test(raw) || !URL.canParse(raw)) {
+    throw new Error(`APP_URL no es una dirección válida (${raw}). ${fix}`);
+  }
+  if (LOCAL_HOST.test(new URL(raw).hostname)) throw new Error(`APP_URL apunta a este ordenador (${raw}). ${fix}`);
+}

@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { assertProductionAppUrl } from "./lib/app-url";
+
+// El despliegue de producción no sigue sin una APP_URL pública
+assertProductionAppUrl();
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
