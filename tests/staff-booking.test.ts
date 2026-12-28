@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, pgClient } from "../db";
 import { user } from "../db/auth-schema";
 import {
-  appointment, appointmentService, client, koiboxServiceMap, location, locationService, schedule,
+  appointment, appointmentService, client, depositCredit, koiboxServiceMap, location, locationService, schedule,
   service, serviceCategory, staff, staffService, timeOff,
 } from "../db/schema";
 import type { SnapshotLoader } from "../lib/availability-koibox";
@@ -13,12 +13,12 @@ import { depositLinks } from "../lib/deposit-link";
 import { acceptDepositTerms } from "../lib/deposit-terms";
 import { createKoiboxClient, type KoiboxApi } from "../lib/koibox/client";
 import { createFakeKoibox, type FakeKoibox } from "../lib/koibox/fake";
-import { RateLimiter } from "../lib/koibox/limits";
+import { KoiboxError, RateLimiter } from "../lib/koibox/limits";
 import { loadKoiboxSnapshot } from "../lib/koibox/snapshot";
 import { KOIBOX_STATUS } from "../lib/koibox/statuses";
 import { pushNewWebBooking, type KoiboxApiFor } from "../lib/koibox-sync";
 import { salonConfigSchema } from "../lib/salon-config";
-import { createStaffAppointment, findClientByPhone, type StaffBookingInput } from "../lib/staff-booking";
+import { createStaffAppointment, findClientByPhone, savedDepositFor, type StaffBookingInput } from "../lib/staff-booking";
 
 const config = salonConfigSchema.parse({
   name: "Salón de prueba",
@@ -291,6 +291,88 @@ describe("createStaffAppointment", () => {
       hora_inicio: "10:00:00",
       hora_fin: "11:20:00",
     });
+  });
+});
+
+describe("usar un depósito guardado al crear la cita", () => {
+  // Carmen tiene guardado el depósito de una cita de cejas que anuló
+  async function savedCredit(values: Partial<typeof depositCredit.$inferInsert> = {}) {
+    const old = await book({ startsAt: at("17:00") });
+    if (!old.ok) throw new Error(old.reason);
+    await db.update(appointment).set({ status: "cancelled" }).where(eq(appointment.id, old.appointmentId));
+    const { clientId } = await row(old.appointmentId);
+    const [credit] = await db
+      .insert(depositCredit)
+      .values({
+        clientId, sourceAppointmentId: old.appointmentId, amountCents: 1500, categoryId: ids.cats[0],
+        collector: "salon", createdAt: new Date("2026-09-01T10:00:00Z"), expiresAt: new Date("2027-03-01T10:00:00Z"),
+        ...values,
+      })
+      .returning();
+    return credit.id;
+  }
+  const credit = async (id: number) => (await db.select().from(depositCredit).where(eq(depositCredit.id, id)))[0];
+  const query = () => ({ phone: "622111222", staffId: ids.lucia, serviceIds: [ids.lam, ids.dis] });
+
+  it("la cita sale confirmada y pagada, y el depósito queda gastado en ella", async () => {
+    const id = await savedCredit();
+    expect(await savedDepositFor(query(), config, NOW)).toEqual({ creditIds: [id], cents: 1500 });
+    const r = await book({ deposit: "saved" });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r).toMatchObject({ status: "booked", deposit: { cents: 1500, dueAt: null } });
+    expect(await row(r.appointmentId)).toMatchObject({ status: "booked", depositCents: 1500, depositPaidAt: NOW, depositValidatedBy: RECEPTION });
+    expect(await credit(id)).toMatchObject({ usedAt: NOW, usedAppointmentId: r.appointmentId });
+    // Ya no vale para otra
+    expect(await savedDepositFor(query(), config, NOW)).toBeNull();
+    expect(await book({ deposit: "saved", startsAt: at("13:00") })).toEqual({ ok: false, reason: "saved_deposit_gone" });
+  });
+
+  it("vale aunque recepción ponga otro correo o ninguno", async () => {
+    await savedCredit();
+    expect((await book({ deposit: "saved", client: { name: "Carmen Vidal", phone: "622 111 222", email: "" } })).ok).toBe(true);
+  });
+
+  it("no vale el caducado, el de otra categoría, el de otro cobrador ni el que no llega", async () => {
+    for (const values of [
+      { expiresAt: new Date("2026-10-01T10:00:00Z") },
+      { categoryId: ids.cats[1] },
+      { collector: "otra" },
+      { amountCents: 1000 },
+    ]) {
+      await db.delete(appointment);
+      const id = await savedCredit(values);
+      expect(await book({ deposit: "saved" })).toEqual({ ok: false, reason: "saved_deposit_gone" });
+      expect((await credit(id)).usedAt).toBeNull();
+    }
+  });
+
+  it("el depósito guardado de otra clienta no se puede usar", async () => {
+    await savedCredit();
+    const r = await book({ deposit: "saved", client: { name: "Otra", phone: "633 000 111" } });
+    expect(r).toEqual({ ok: false, reason: "saved_deposit_gone" });
+  });
+
+  it("con dos altas a la vez, solo una lo gasta", async () => {
+    await savedCredit();
+    const results = await Promise.all([book({ deposit: "saved" }), book({ deposit: "saved", startsAt: at("13:00") })]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)).toEqual({ ok: false, reason: "saved_deposit_gone" });
+  });
+
+  it("si Koibox no acepta la cita, la clienta recupera el depósito", async () => {
+    const id = await savedCredit();
+    const r = await book({ deposit: "saved" });
+    if (!r.ok) throw new Error(r.reason);
+    const rejecting: KoiboxApiFor = () => ({
+      ...api,
+      createAppointment: async () => {
+        throw new KoiboxError("bad_request", "Koibox respondió 400");
+      },
+    });
+    expect((await pushNewWebBooking(r.appointmentId, config, { apiFor: rejecting, now: NOW })).ok).toBe(false);
+    expect(await row(r.appointmentId)).toMatchObject({ status: "cancelled", depositPaidAt: null });
+    expect(await credit(id)).toMatchObject({ usedAt: null, usedAppointmentId: null });
+    expect(await savedDepositFor(query(), config, NOW)).toEqual({ creditIds: [id], cents: 1500 });
   });
 });
 

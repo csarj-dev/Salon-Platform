@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { db } from "../db";
 import { appointment, client, location, service, serviceCategory, staff, user } from "../db/schema";
 import { withServiceNames } from "./appointment-services";
@@ -78,20 +78,25 @@ export function plainText(s: string): string {
 // % y _ se buscan tal cual (en LIKE serían comodines)
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
-function searchCondition(raw: string | undefined): SQL | undefined {
-  const q = (raw ?? "").trim().slice(0, 100);
-  if (!q) return undefined;
-
+// La clienta por nombre o por teléfono. Quien la use tiene que unir la tabla client.
+export function clientSearch(name: PgColumn, q: string): SQL[] {
   const parts: SQL[] = [
-    sql`translate(lower(${appointment.clientName}), ${WITH_ACCENTS}, ${WITHOUT_ACCENTS}) like ${`%${escapeLike(plainText(q))}%`}`,
+    sql`translate(lower(${name}), ${WITH_ACCENTS}, ${WITHOUT_ACCENTS}) like ${`%${escapeLike(plainText(q))}%`}`,
   ];
   const digits = q.replace(/\D/g, "");
   // Teléfono: a partir de 3 cifras, comparando solo los números ("611 22" encuentra "611222333")
   if (digits.length >= 3) {
     parts.push(sql`regexp_replace(${client.phone}, '[^0-9]', '', 'g') like ${`%${digits}%`}`);
   }
+  return parts;
+}
+
+function searchCondition(raw: string | undefined): SQL | undefined {
+  const q = (raw ?? "").trim().slice(0, 100);
+  if (!q) return undefined;
+  const parts = clientSearch(appointment.clientName, q);
   // Nº de cita: "57" o "#57"
-  if (/^#?\d{1,9}$/.test(q)) parts.push(eq(appointment.id, Number(digits)));
+  if (/^#?\d{1,9}$/.test(q)) parts.push(eq(appointment.id, Number(q.replace(/\D/g, ""))));
   return or(...parts);
 }
 

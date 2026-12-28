@@ -459,7 +459,8 @@
       "koibox": "Koibox",
       "help": "Ayuda"
     },
-    "help": {"title": "Ayuda", "intro": "Cómo se usa el panel, pantalla por pantalla. Solo ves lo que tu usuario puede hacer.", "print": "Imprimir la guía", "printedFor": "Guía de uso del panel de {salon} · {date}", "toc": "En esta página", "sections": {"overview": {"title": "Cómo está organizado", "paragraphs": ["Arriba tienes las secciones: Citas (la agenda), Depósitos, Reservas web, Cobros, Koibox y Usuarios. Cada persona ve solo las que su usuario puede usar.", "El botón «Actualizar» vuelve a cargar los datos de la pantalla sin perder dónde estás. Úsalo si alguien acaba de cambiar algo desde otro ordenador."]}, "agenda": {"title": "La agenda", "paragraphs": ["En Citas eliges Día, Semana o Mes, y con las flechas pasas de un día a otro. «Hoy» te devuelve al día de hoy.", "Arriba puedes filtrar por local y elegir si salen solo las profesionales que trabajan ese día o todas.", "Cada cita tiene un color según su estado: confirmada, falta el depósito, no al día en Koibox… La leyenda está encima de la agenda. Las franjas grises son ausencias o bloqueos, y los huecos libres se ven en blanco.", "Pulsa una cita para abrir su ficha a la derecha: la clienta, sus servicios, el depósito, los correos enviados y si está al día en Koibox. En la vista Lista puedes buscar por nombre o teléfono y ver todas las citas de una clienta."]}, "new": {"title": "Crear una cita", "paragraphs": ["Pulsa «+ Nueva cita» o directamente un hueco libre de la agenda (así ya salen la profesional, el día y la hora).", "Escribe el móvil de la clienta: si ya ha venido, salen su nombre y su correo solos. Da igual cómo lo escribas (con +34, con espacios…): es la misma clienta.", "Elige uno o varios servicios, en el orden en que se hacen. La duración es la suma, pero puedes cambiarla.", "Depósito: «Mandarle el enlace de pago por WhatsApp» (se abre su ficha con el botón para mandárselo; la cita queda en «Falta el depósito» hasta que pague y, si no paga a tiempo, se anula sola), «Ya lo ha pagado» o «Sin depósito». Si tiene correo, le llega la confirmación o, si falta el depósito, el enlace para pagarlo.", "Si la hora está fuera del turno, en una ausencia o encima de un bloqueo, el panel te avisa y te pide que lo confirmes."]}, "change": {"title": "Mover, anular y avisar", "paragraphs": ["Para cambiar la hora, el día, la duración o la profesional, abre la ficha y pulsa «Mover cita», o arrastra la cita en la agenda. La clienta recibe un correo con el cambio.", "Para anular, usa el botón de la ficha. Si la clienta ya había pagado el depósito y anula con tiempo, puedes pulsar «Guardar el depósito» para que lo use en otra cita.", "Desde la ficha también puedes reenviar el último correo o escribirle por WhatsApp con un mensaje ya preparado."]}, "deposits": {"title": "Depósitos", "paragraphs": ["Aquí están las citas que esperan el pago del depósito, con el tiempo que les queda. Cuando la clienta pague por Bizum o transferencia, pulsa «Validar depósito» y la cita queda confirmada.", "Si no paga a tiempo, la cita caduca sola y el hueco vuelve a estar libre. Las caducadas de los últimos 14 días salen abajo, por si quieres escribirle.", "Los depósitos pagados con tarjeta en la web se confirman solos: no hay que validarlos."]}, "payments": {"title": "Reservas web (pagos con tarjeta)", "paragraphs": ["Todo lo que se cobra con tarjeta en la web, semana a semana y por cuenta. Cada pago dice si ya está apuntado como venta «Online» en Koibox («Cuadrada») o qué falta.", "Si sale el recuadro rojo «Pagos que llegaron tarde», es que el banco cobró cuando la cita ya no esperaba el depósito (por ejemplo, porque había caducado). Abre la cita y devuélvelo o habla con la clienta.", "Para devolver un pago, abre la ficha de la cita y pulsa «Devolver». Solo pueden hacerlo las dueñas."]}, "koibox": {"title": "Koibox", "paragraphs": ["Las citas de la web y del panel se apuntan solas en Koibox, en la cuenta de la profesional que hace el servicio.", "Lo que cambiéis en Koibox llega solo al panel: una cita anulada, movida, marcada como realizada o como «perdida» (no vino). Lo normal es que llegue al momento; si no, en 15 minutos como mucho. Para no esperar, pulsa «Comprobar en Koibox» en la ficha.", "Las citas creadas directamente en Koibox salen en la agenda en gris. Si quieres gestionarlas desde aquí (correos, depósito), pulsa «Gestionar desde la app».", "Si una cita no llegó a Koibox, su ficha lo dice y puedes pulsar «Reintentar». Si Koibox no responde, la agenda avisa arriba y sigue funcionando con nuestros datos."]}, "settings": {"title": "Cobros y Koibox (dueñas)", "paragraphs": ["En Cobros ves quién cobra los depósitos de cada profesional y cómo (tarjeta o instrucciones).", "En Koibox → «Emparejar con Koibox» se enlaza cada profesional y cada servicio con su equivalente en Koibox. Sin ese enlace, esa profesional o ese servicio no tienen horas en la web."]}, "users": {"title": "Usuarios", "paragraphs": ["Aquí se da de alta al equipo y se elige qué puede hacer cada persona (recepción, dueña…). Cada una entra con su correo y su contraseña: no compartáis usuarios."]}, "faq": {"title": "Si algo no va", "paragraphs": ["«No veo un cambio que acaban de hacer»: pulsa «Actualizar».", "«La clienta no recibió el correo»: en la ficha se ve si se envió y cuándo. Revisa que el correo esté bien escrito y pulsa «Reenviar correo».", "«Una profesional no tiene horas en la web»: mira que tenga turno ese día y, si usáis Koibox, que esté enlazada en «Emparejar con Koibox».", "Para cualquier otra cosa, escribe a quien os da soporte con una captura de la pantalla."]}}},
+    "help": {"title": "Ayuda", "intro": "Cómo se usa el panel, pantalla por pantalla. Solo ves lo que tu usuario puede hacer.", "print": "Imprimir la guía", "printedFor": "Guía de uso del panel de {salon} · {date}", "toc": "En esta página", "sections": {"overview": {"title": "Cómo está organizado", "paragraphs": ["Arriba tienes las secciones: Citas (la agenda), Depósitos, Reservas web, Cobros, Koibox y Usuarios. Cada persona ve solo las que su usuario puede usar.", "El botón «Actualizar» vuelve a cargar los datos de la pantalla sin perder dónde estás. Úsalo si alguien acaba de cambiar algo desde otro ordenador."]}, "agenda": {"title": "La agenda", "paragraphs": ["En Citas eliges Día, Semana o Mes, y con las flechas pasas de un día a otro. «Hoy» te devuelve al día de hoy.", "Arriba puedes filtrar por local y elegir si salen solo las profesionales que trabajan ese día o todas.", "Cada cita tiene un color según su estado: confirmada, falta el depósito, no al día en Koibox… La leyenda está encima de la agenda. Las franjas grises son ausencias o bloqueos, y los huecos libres se ven en blanco.", "Pulsa una cita para abrir su ficha a la derecha: la clienta, sus servicios, el depósito, los correos enviados y si está al día en Koibox. En la vista Lista puedes buscar por nombre o teléfono y ver todas las citas de una clienta."]}, "new": {"title": "Crear una cita", "paragraphs": ["Pulsa «+ Nueva cita» o directamente un hueco libre de la agenda (así ya salen la profesional, el día y la hora).", "Escribe el móvil de la clienta: si ya ha venido, salen su nombre y su correo solos. Da igual cómo lo escribas (con +34, con espacios…): es la misma clienta.", "Elige uno o varios servicios, en el orden en que se hacen. La duración es la suma, pero puedes cambiarla.", "Depósito: «Mandarle el enlace de pago por WhatsApp» (se abre su ficha con el botón para mandárselo; la cita queda en «Falta el depósito» hasta que pague y, si no paga a tiempo, se anula sola), «Ya lo ha pagado» o «Sin depósito». Si la clienta tiene un depósito guardado que vale para esos servicios, sale además «Usar su depósito guardado»: la cita queda confirmada sin pagar nada más. Si tiene correo, le llega la confirmación o, si falta el depósito, el enlace para pagarlo.", "Si la hora está fuera del turno, en una ausencia o encima de un bloqueo, el panel te avisa y te pide que lo confirmes."]}, "change": {"title": "Mover, anular y avisar", "paragraphs": ["Para cambiar la hora, el día, la duración o la profesional, abre la ficha y pulsa «Mover cita», o arrastra la cita en la agenda. La clienta recibe un correo con el cambio.", "Para anular, usa el botón de la ficha. Si la clienta ya había pagado el depósito y anula con tiempo, puedes pulsar «Guardar el depósito» para que lo use en otra cita.", "Desde la ficha también puedes reenviar el último correo o escribirle por WhatsApp con un mensaje ya preparado."]}, "deposits": {"title": "Depósitos", "paragraphs": ["Aquí están las citas que esperan el pago del depósito, con el tiempo que les queda. Cuando la clienta pague por Bizum o transferencia, pulsa «Validar depósito» y la cita queda confirmada.", "Si no paga a tiempo, la cita caduca sola y el hueco vuelve a estar libre. Las caducadas de los últimos 14 días salen abajo, por si quieres escribirle.", "Los depósitos pagados con tarjeta en la web se confirman solos: no hay que validarlos.",
+            "En «Guardados» están los depósitos de clientas que anularon a tiempo o pagaron el servicio entero en caja: cuáles puede usar, cuáles ya usó (y en qué cita) y cuáles caducaron. Arriba salen los que caducan pronto, con «Recordárselo» para escribirle por WhatsApp."]}, "payments": {"title": "Reservas web (pagos con tarjeta)", "paragraphs": ["Todo lo que se cobra con tarjeta en la web, semana a semana y por cuenta. Cada pago dice si ya está apuntado como venta «Online» en Koibox («Cuadrada») o qué falta.", "Si sale el recuadro rojo «Pagos que llegaron tarde», es que el banco cobró cuando la cita ya no esperaba el depósito (por ejemplo, porque había caducado). Abre la cita y devuélvelo o habla con la clienta.", "Para devolver un pago, abre la ficha de la cita y pulsa «Devolver». Solo pueden hacerlo las dueñas."]}, "koibox": {"title": "Koibox", "paragraphs": ["Las citas de la web y del panel se apuntan solas en Koibox, en la cuenta de la profesional que hace el servicio.", "Lo que cambiéis en Koibox llega solo al panel: una cita anulada, movida, marcada como realizada o como «perdida» (no vino). Lo normal es que llegue al momento; si no, en 15 minutos como mucho. Para no esperar, pulsa «Comprobar en Koibox» en la ficha.", "Las citas creadas directamente en Koibox salen en la agenda en gris. Si quieres gestionarlas desde aquí (correos, depósito), pulsa «Gestionar desde la app».", "Si una cita no llegó a Koibox, su ficha lo dice y puedes pulsar «Reintentar». Si Koibox no responde, la agenda avisa arriba y sigue funcionando con nuestros datos."]}, "settings": {"title": "Cobros y Koibox (dueñas)", "paragraphs": ["En Cobros ves quién cobra los depósitos de cada profesional y cómo (tarjeta o instrucciones).", "En Koibox → «Emparejar con Koibox» se enlaza cada profesional y cada servicio con su equivalente en Koibox. Sin ese enlace, esa profesional o ese servicio no tienen horas en la web."]}, "users": {"title": "Usuarios", "paragraphs": ["Aquí se da de alta al equipo y se elige qué puede hacer cada persona (recepción, dueña…). Cada una entra con su correo y su contraseña: no compartáis usuarios."]}, "faq": {"title": "Si algo no va", "paragraphs": ["«No veo un cambio que acaban de hacer»: pulsa «Actualizar».", "«La clienta no recibió el correo»: en la ficha se ve si se envió y cuándo. Revisa que el correo esté bien escrito y pulsa «Reenviar correo».", "«Una profesional no tiene horas en la web»: mira que tenga turno ese día y, si usáis Koibox, que esté enlazada en «Emparejar con Koibox».", "Para cualquier otra cosa, escribe a quien os da soporte con una captura de la pantalla."]}}},
     "status": {
       "booked": "Confirmada",
       "pending_deposit": "Falta el depósito",
@@ -788,6 +789,81 @@
       "servicesHint": "«Sin enlazar»: las profesionales de esa cuenta no tienen huecos de ese servicio en la web. «Revisar»: en Koibox dura distinto (en la web se reserva con nuestra duración). Pulsa una casilla para enlazarla o cambiarla."
     },
     "deposits": {
+      "sections": {
+        "label": "Apartados de Depósitos",
+        "pending": "Esperando pago · {count}",
+        "saved": "Guardados · {count}"
+      },
+      "saved": {
+        "intro": "De clientas que anularon a tiempo o pagaron el servicio entero en caja. Cada uno vale {months, plural, one {# mes} other {# meses}}, para la misma categoría y con quien lo cobró. Se usa al reservar en la web con un código, o al crear la cita desde aquí.",
+        "introOff": "El salón ya no guarda depósitos nuevos. Aquí están los que se guardaron antes.",
+        "countAmount": "{count} · {amount}",
+        "tiles": {
+          "available": "Disponibles",
+          "soon": "Caducan en {days} días",
+          "holders": "Quién tiene ese dinero",
+          "nobody": "Nadie: no hay ninguno disponible."
+        },
+        "tabsLabel": "Estado del depósito",
+        "tabs": {
+          "available": "Disponibles · {count}",
+          "used": "Usados · {count}",
+          "expired": "Caducados · {count}"
+        },
+        "search": "Buscar clienta por nombre o teléfono",
+        "searchPlaceholder": "Buscar nombre o teléfono",
+        "collector": "Quién lo cobró",
+        "allCollectors": "Todas las titulares",
+        "searching": "Buscando…",
+        "groups": {
+          "soon": "Caducan pronto · menos de {days} días",
+          "soonSub": "Recuérdaselo para que lo use",
+          "later": "Más adelante",
+          "laterSub": "Primero los que antes caducan",
+          "used": "Ya usados",
+          "usedSub": "El depósito pasó a la cita nueva",
+          "expired": "Caducados sin usar",
+          "expiredSub": "Ya no valen para reservar"
+        },
+        "table": {
+          "client": "Clienta",
+          "validFor": "Vale para",
+          "amount": "Importe",
+          "collector": "Quién lo cobró",
+          "origin": "De dónde viene",
+          "action": "Acción",
+          "date": {
+            "available": "Caduca",
+            "used": "Usado",
+            "expired": "Caducó"
+          }
+        },
+        "origin": {
+          "cancelled": "Anuló a tiempo",
+          "paid_in_full": "Pagó entero en caja"
+        },
+        "appointment": "cita #{id}",
+        "appointmentDeleted": "en una cita que se borró",
+        "savedOn": "el {date}",
+        "noCategory": "Sin categoría",
+        "left": {
+          "days": "{days, plural, =0 {hoy} one {en # día} other {en # días}}",
+          "months": "{months, plural, one {en # mes} other {en # meses}}"
+        },
+        "until": "hasta {date}",
+        "on": "el {date}",
+        "remind": "Recordárselo",
+        "remindLabel": "Recordárselo por WhatsApp a {name}",
+        "write": "Escribir",
+        "writeLabel": "Escribir por WhatsApp a {name}",
+        "empty": {
+          "available": "No hay ningún depósito guardado sin usar.",
+          "used": "Todavía no se ha usado ninguno.",
+          "expired": "No ha caducado ninguno."
+        },
+        "emptySearch": "No hay ninguno con esa búsqueda. Prueba con el teléfono o mira en los otros apartados.",
+        "limited": "Salen los {count} últimos. Para ver otros, busca a la clienta."
+      },
       "title": "Depósitos",
       "intro": "Citas que esperan el pago del depósito. Cuando recibas el pago, valídalo para confirmar la cita.",
       "pendingTitle": "Esperando depósito",
@@ -897,6 +973,8 @@
       }
     },
     "whatsapp": {
+      "savedDepositReminder": "Hola {name}, te escribimos de {salon}. Te recordamos que tienes guardado un depósito de {amount} {what, select, none {} other {({what}) }}que puedes usar hasta el {date}. Contéstanos y te buscamos hora, o reserva en la web y elige «Tengo un depósito guardado».",
+      "savedDepositExpired": "Hola {name}, te escribimos de {salon}. Tu depósito guardado de {amount} caducó el {date}. Si quieres volver a reservar, contéstanos y te ayudamos.",
       "contactPending": "Hola {name}, te escribimos de {salon} sobre tu cita #{id} ({service}, {when}).",
       "contactPayDeposit": "Hola {name}, te escribimos de {salon}. Para confirmar tu cita #{id} ({service}, {when}) falta el depósito de {amount}. Puedes pagarlo aquí hasta el {due}: {url}",
       "contactExpired": "Hola {name}, te escribimos de {salon}. Tu reserva #{id} ({service}, {when}) ha caducado porque no recibimos el depósito a tiempo. ¿Quieres que busquemos otra hora?",
@@ -1030,6 +1108,11 @@
         }
       },
       "newAppointment": {
+        "savedDeposit": {
+          "has": "Tiene un depósito guardado de {amount}",
+          "until": "hasta el {date}",
+          "notHere": "No vale para estos servicios con esta profesional."
+        },
         "open": "+ Nueva cita",
         "title": "Nueva cita",
         "close": "Cerrar sin crear la cita",
@@ -1075,6 +1158,8 @@
           "linkHint": "Al crearla se abre su ficha: pulsa ahí «Mandar enlace de pago por WhatsApp». Si no paga a tiempo, se anula sola.",
           "paid": "Ya lo ha pagado",
           "paidHint": "La cita queda confirmada y validada por ti.",
+          "saved": "Usar su depósito guardado ({amount})",
+          "savedHint": "La cita queda confirmada y el depósito pasa a esta cita.",
           "none": "Sin depósito",
           "noneHint": "Para clientas de confianza: confirmada sin pagar nada antes."
         },
@@ -1108,6 +1193,7 @@
         "errors": {
           "invalid": "Revisa los datos: hay algo que no es válido.",
           "staff": "Esa profesional no está activa.",
+          "savedDepositGone": "Ese depósito guardado ya no se puede usar en esta cita. Elige otra opción.",
           "slotTaken": "Alguien acaba de coger ese hueco. Elige otra hora.",
           "koiboxDown": "Koibox no responde ahora mismo. Prueba otra vez en un momento.",
           "koiboxRejected": "Koibox no aceptó la cita, así que no se ha creado. Revisa esa hora en Koibox.",

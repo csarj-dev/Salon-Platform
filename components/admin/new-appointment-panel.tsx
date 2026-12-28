@@ -6,7 +6,9 @@ import { useTranslations } from "next-intl";
 import {
   createStaffAppointmentAction,
   findClientByPhoneAction,
+  savedDepositForAction,
   type CreateStaffAppointmentResult,
+  type PanelClientLookup,
 } from "@/app/[locale]/admin/(panel)/appointments/actions";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -14,8 +16,7 @@ import {
   DURATION_MAX_MIN, DURATION_STEP_MIN, SERVICES_MAX, bookableServices, defaultLocationFor, type BookingCatalog,
 } from "@/lib/booking-catalog";
 import { depositForServices } from "@/lib/deposit";
-import { formatPrice, formatTime } from "@/lib/format";
-import type { ClientLookup } from "@/lib/staff-booking";
+import { formatDateLong, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { duration } from "./agenda-ui";
 import { Dot } from "./panel-ui";
@@ -34,7 +35,7 @@ export type NewAppointmentPanelProps = {
   currency: string;
 };
 
-type DepositChoice = "link" | "paid" | "none";
+type DepositChoice = "link" | "paid" | "saved" | "none";
 type Failure = Extract<CreateStaffAppointmentResult, { ok: false }>;
 type Problem = { kind: "missing"; fields: string[] } | { kind: "result"; result: Failure };
 
@@ -47,6 +48,7 @@ const stepClass =
 const DEPOSIT_TEXT = {
   link: ["deposit.link", "deposit.linkHint"],
   paid: ["deposit.paid", "deposit.paidHint"],
+  saved: ["deposit.saved", "deposit.savedHint"],
   none: ["deposit.none", "deposit.noneHint"],
 } as const;
 
@@ -54,6 +56,7 @@ const ERROR_TEXT = {
   invalid_input: "errors.invalid",
   staff_unavailable: "errors.staff",
   slot_taken: "errors.slotTaken",
+  saved_deposit_gone: "errors.savedDepositGone",
   koibox_unavailable: "errors.koiboxDown",
   koibox_rejected: "errors.koiboxRejected",
   server: "errors.server",
@@ -90,14 +93,16 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
   const [date, setDate] = useState(p.initial.date);
   const [time, setTime] = useState(p.initial.time);
   const [phone, setPhone] = useState("");
-  const [lookup, setLookup] = useState<{ phone: string; client: ClientLookup } | null>(null);
+  const [lookup, setLookup] = useState<{ phone: string; client: PanelClientLookup } | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   // Desde «Buscar hueco» del Mes llegan los servicios ya elegidos
   const [serviceIds, setServiceIds] = useState<number[]>(p.initial.serviceIds ?? []);
   // null = la suma de los servicios; un número = la que puso recepción
   const [customDuration, setCustomDuration] = useState<number | null>(null);
-  const [deposit, setDeposit] = useState<DepositChoice>("link");
+  const [picked, setPicked] = useState<DepositChoice>("link");
+  // El depósito guardado que vale para esta clienta, profesional y servicios (`for`); cents null = ninguno
+  const [offer, setOffer] = useState<{ for: string; cents: number | null } | null>(null);
   const [sendEmail, setSendEmail] = useState(true);
   const [problem, setProblem] = useState<Problem | null>(null);
   // Recepción ya vio el aviso (fuera de turno…) para esta hora, profesional y duración
@@ -117,6 +122,34 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
   const price = chosen.reduce((c, s) => c + s.priceCents, 0);
   // La misma regla que el servidor: uno por categoría, sumando categorías distintas
   const depositCents = chosen.length > 0 ? depositForServices(chosen) : null;
+
+  // undefined = aún no se sabe; null = no está
+  const known = lookup && lookup.phone === phone ? lookup.client : undefined;
+  const savedByClient = known?.saved ?? [];
+
+  // ¿Le vale alguno de los guardados? Lo dice el servidor (categoría, quién cobra e importe)
+  const offerKey =
+    savedByClient.length > 0 && staffId !== null && depositCents !== null
+      ? JSON.stringify({ phone, staffId, serviceIds: chosen.map((s) => s.id) })
+      : null;
+  useEffect(() => {
+    if (offerKey === null) return;
+    let stale = false;
+    savedDepositForAction(JSON.parse(offerKey))
+      .then((match) => {
+        if (!stale) setOffer({ for: offerKey, cents: match?.cents ?? null });
+      })
+      .catch(() => {
+        if (!stale) setOffer(null);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [offerKey]);
+  const checked = offer !== null && offer.for === offerKey ? offer : null; // null = aún no se sabe
+  const usableCents = checked?.cents ?? null;
+  // Si cambia algo y el guardado ya no vale, vuelve a la opción de siempre
+  const deposit: DepositChoice = picked === "saved" && usableCents === null ? "link" : picked;
 
   // Queda pendiente: el correo que sale al crearla es el del enlace de pago, no la confirmación
   const byLink = deposit === "link" && depositCents !== null;
@@ -154,8 +187,6 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
     }, 400);
     return () => clearTimeout(timer);
   }, [phone]);
-  // undefined = aún no se sabe; null = no está
-  const known = lookup && lookup.phone === phone ? lookup.client : undefined;
 
   const addService = (sid: number) => {
     if (!Number.isInteger(sid) || sid <= 0) return;
@@ -199,6 +230,7 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
       );
       if (!result.ok) {
         if (result.reason === "needs_confirmation") setWarnedFor(signature);
+        if (result.reason === "saved_deposit_gone" && offerKey) setOffer({ for: offerKey, cents: null });
         setProblem({ kind: "result", result });
         return;
       }
@@ -358,6 +390,23 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
             <span className="text-muted-foreground">{t("newClient")}</span>
           ) : null}
         </p>
+        {savedByClient.length > 0 && (
+          <div role="status" className="space-y-0.5 rounded-lg border-l-4 border-success bg-success/12 px-3 py-2.5 text-sm">
+            {savedByClient.map((s) => (
+              <p key={s.id}>
+                <b className="font-semibold">{t("savedDeposit.has", { amount: money(s.amountCents) })}</b>{" "}
+                <span className="text-muted-foreground">
+                  {[s.validFor, s.collector, t("savedDeposit.until", { date: formatDateLong(new Date(s.expiresAt), p.locale, p.zone) })]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </p>
+            ))}
+            {checked && usableCents === null && (
+              <p className="text-muted-foreground">{t("savedDeposit.notHere")}</p>
+            )}
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor={`${id}-name`} className="block text-sm font-medium">{t("name")}</label>
@@ -509,11 +558,12 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
             {chosen.length > 0 ? t("deposit.notNeeded") : t("deposit.pickFirst")}
           </p>
         ) : (
-          (["link", "paid", "none"] as const).map((option) => (
+          (["link", "paid", ...(usableCents !== null ? (["saved"] as const) : []), "none"] as const).map((option) => (
             <label
               key={option}
               className={cn(
                 "flex cursor-pointer gap-3 rounded-lg border p-3",
+                option === "saved" && "border-success bg-success/8",
                 deposit === option && "ring-2 ring-foreground",
               )}
             >
@@ -522,11 +572,11 @@ export function NewAppointmentPanel(p: NewAppointmentPanelProps) {
                 name={`${id}-deposit`}
                 value={option}
                 checked={deposit === option}
-                onChange={() => setDeposit(option)}
+                onChange={() => setPicked(option)}
                 className="mt-0.5 size-4 shrink-0 accent-foreground"
               />
               <span>
-                <span className="block text-sm font-medium">{t(DEPOSIT_TEXT[option][0])}</span>
+                <span className="block text-sm font-medium">{t(DEPOSIT_TEXT[option][0], { amount: money(usableCents ?? 0) })}</span>
                 <span className="block text-xs text-muted-foreground">{t(DEPOSIT_TEXT[option][1])}</span>
               </span>
             </label>

@@ -7,6 +7,7 @@ import { db } from "../db";
 import {
   appointment, appointmentService, client, depositCredit, koiboxServiceMap, payment, service, staff,
 } from "../db/schema";
+import { giveDepositsBack } from "./deposit-credits";
 import { expireOverdueDeposits } from "./deposit-db";
 import { findWebAppointment, koiboxPatchFor, type MovedBy, toKoiboxAppointment, type WebChange } from "./koibox/booking";
 import { koiboxCardState } from "./koibox/card-state";
@@ -462,11 +463,16 @@ export async function pushNewWebBooking(
   }
 
   console.error(`[koibox] cita ${appointmentId}: Koibox no la aceptó (${pushed.message})`);
-  // La condición sobre el estado evita pisar un cambio que haya llegado entretanto
-  await db
-    .update(appointment)
-    .set({ status: "cancelled", cancelledAt: now, cancelReason: "No se pudo apuntar en Koibox" })
-    .where(and(eq(appointment.id, appointmentId), inArray(appointment.status, ["booked", "pending_deposit"])));
+  await db.transaction(async (tx) => {
+    // La condición sobre el estado evita pisar un cambio que haya llegado entretanto
+    const undone = await tx
+      .update(appointment)
+      .set({ status: "cancelled", cancelledAt: now, cancelReason: "No se pudo apuntar en Koibox" })
+      .where(and(eq(appointment.id, appointmentId), inArray(appointment.status, ["booked", "pending_deposit"])))
+      .returning({ id: appointment.id });
+    // Si la pagaba con un depósito guardado, no lo pierde: vuelve a tenerlo para la siguiente
+    if (undone.length > 0) await giveDepositsBack(tx, appointmentId);
+  });
   return { ok: false, reason: pushed.taken ? "slot_taken" : "server" };
 }
 

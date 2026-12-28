@@ -1,6 +1,7 @@
 // Citas creadas desde el panel (recepción). Diferencias con la reserva web (lib/booking.ts):
 // - varios servicios seguidos, y la duración la pone recepción (de 5 en 5 min; el precio no cambia);
-// - el depósito lo decide recepción: enlace de pago (pendiente, con plazo), ya pagado o sin depósito.
+// - el depósito lo decide recepción: enlace de pago (pendiente, con plazo), ya pagado, uno que la
+//   clienta tenga guardado o sin depósito.
 //   El importe sigue la regla del salón: uno por categoría (resolveServices → depositForServices);
 // - sin antelación mínima ni días máximos;
 // - si se pisa con otra cita no se guarda; fuera de turno, en una ausencia o un bloqueo, solo si
@@ -16,7 +17,9 @@ import { KoiboxUnavailableError, type SnapshotLoader } from "./availability-koib
 import { isSlotConflict } from "./booking";
 import { DURATION_MAX_MIN, DURATION_STEP_MIN, SERVICES_MAX } from "./booking-catalog";
 import { clientDataSchema } from "./booking-schema";
+import { collectorForStaff } from "./collectors-db";
 import { depositDueAt } from "./deposit";
+import { depositPartsFor, matchSavedDeposits, spendDeposits } from "./deposit-credits";
 import { phoneLookupKeys } from "./phone";
 import type { SalonConfig } from "./salon-config";
 import type { SlotClash, SlotWarning } from "./slot-check";
@@ -46,8 +49,8 @@ export const staffBookingSchema = z.object({
   source: z.enum(["phone", "whatsapp"]).default("phone"),
   client: clientDataSchema,
   // link = mandarle el enlace de pago (queda pendiente con su plazo); paid = ya lo ha pagado;
-  // none = sin depósito
-  deposit: z.enum(["link", "paid", "none"]),
+  // saved = con un depósito que tiene guardado; none = sin depósito
+  deposit: z.enum(["link", "paid", "saved", "none"]),
   // Seguir aunque caiga fuera de turno, en una ausencia o un bloqueo (recepción ya vio el aviso)
   force: z.boolean().default(false),
 });
@@ -66,8 +69,12 @@ export type StaffBookingResult =
   | { ok: false; reason: "service_not_offered" | "service_not_done"; serviceNames: string[] }
   | { ok: false; reason: "clash"; clash: SlotClash }
   | { ok: false; reason: "needs_confirmation"; warnings: SlotWarning[] }
+  | { ok: false; reason: "saved_deposit_gone" } // no tiene uno que valga (o se acaba de usar)
   | { ok: false; reason: "slot_taken" } // otra cita se quedó el hueco en ese mismo instante
   | { ok: false; reason: "koibox_unavailable" };
+
+// El depósito guardado se usó en otra reserva un instante antes: se deshace la transacción
+class SavedDepositGone extends Error {}
 
 export async function createStaffAppointment(
   raw: unknown,
@@ -128,14 +135,24 @@ export async function createStaffAppointment(
   // 4. Depósito, según lo que eligió recepción
   const depositCents = input.deposit === "none" ? null : resolved.depositCents;
   const pending = input.deposit === "link" && depositCents !== null;
-  const paid = input.deposit === "paid" && depositCents !== null;
+  // Con uno guardado, el depósito ya está pagado. Se busca aquí, no se fía de lo que diga la pantalla
+  const withSaved = input.deposit === "saved" && depositCents !== null;
+  const saved = withSaved
+    ? await savedDepositFor(
+        { phone: input.client.phone, staffId: input.staffId, serviceIds: input.serviceIds },
+        config,
+        now,
+      )
+    : null;
+  if (withSaved && !saved) return { ok: false, reason: "saved_deposit_gone" };
+  const paid = (input.deposit === "paid" || withSaved) && depositCents !== null;
   const dueAt = pending ? depositDueAt(now, input.startsAt, config.booking.deposit.holdHours) : null;
 
   // 5. Clienta, cita y servicios juntos o nada
   try {
     const created = await db.transaction(async (tx) => {
       const { clientId, email } = await upsertClient(tx, input.client, { now, consent: false, phoneCountryCode: config.phoneCountryCode });
-      return insertAppointment(
+      const row = await insertAppointment(
         tx,
         {
           clientId,
@@ -156,6 +173,8 @@ export async function createStaffAppointment(
         resolved.lines,
         now,
       );
+      if (saved && !(await spendDeposits(tx, saved.creditIds, row.id, now))) throw new SavedDepositGone();
+      return row;
     });
 
     return {
@@ -165,10 +184,30 @@ export async function createStaffAppointment(
       deposit: pending || paid ? { cents: depositCents!, dueAt } : null,
     };
   } catch (error) {
+    if (error instanceof SavedDepositGone) return { ok: false, reason: "saved_deposit_gone" };
     // 23P01 = exclusion_violation: otra cita se quedó el hueco un instante antes
     if (isSlotConflict(error)) return { ok: false, reason: "slot_taken" };
     throw error;
   }
+}
+
+// ---- Usar un depósito guardado ----
+
+// Los depósitos guardados con los que esta clienta puede pagar el depósito de estos servicios con esta
+// profesional (misma categoría y mismo cobrador). null = ninguno que lo cubra entero.
+// Sin código ni mirar el correo, al revés que en la web: recepción ya sabe con quién habla.
+export async function savedDepositFor(
+  q: { phone: string; staffId: number; serviceIds: number[] },
+  config: SalonConfig,
+  now: Date = new Date(),
+): Promise<{ creditIds: number[]; cents: number } | null> {
+  const known = await findClientByPhone(q.phone, config.phoneCountryCode);
+  if (!known) return null;
+  const [collector, parts] = await Promise.all([
+    collectorForStaff(q.staffId, config),
+    depositPartsFor(q.serviceIds),
+  ]);
+  return matchSavedDeposits(known.id, parts, collector.id, null, now);
 }
 
 // ---- Buscar a la clienta por teléfono (al empezar a escribirlo en «Nueva cita») ----

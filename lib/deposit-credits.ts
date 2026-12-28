@@ -7,6 +7,7 @@ import { db } from "../db";
 import { appointment, appointmentService, depositCredit, payment, service } from "../db/schema";
 import { resolveCollector } from "./collectors";
 import { collectorForAppointment } from "./collectors-db";
+import type { Tx } from "./appointment-create";
 import { depositParts, type DepositPart } from "./deposit";
 import type { SalonConfig } from "./salon-config";
 
@@ -209,13 +210,13 @@ export async function hasSavedDeposit(appointmentId: number): Promise<boolean> {
 
 // Los depósitos guardados de la clienta que pagan entero el depósito de una reserva nueva:
 // uno por cada parte (categoría, o servicio sin categoría), del mismo cobrador, sin usar ni
-// caducados, de al menos lo que pide esa parte y salidos de citas con ese correo. Se coge el que
-// antes caduca. null si alguna parte se queda sin cubrir (entonces la clienta paga el depósito).
+// caducados, de al menos lo que pide esa parte y salidos de citas con ese correo (`email: null` =
+// da igual: recepción, que ya sabe quién es la clienta). Se coge el que antes caduca. null si alguna parte se queda sin cubrir (entonces la clienta paga el depósito).
 export async function matchSavedDeposits(
   clientId: number,
   parts: DepositPart[],
   collector: string,
-  email: string,
+  email: string | null,
   now: Date,
 ): Promise<{ creditIds: number[]; cents: number } | null> {
   if (parts.length === 0) return null;
@@ -234,7 +235,7 @@ export async function matchSavedDeposits(
         eq(depositCredit.collector, collector),
         isNull(depositCredit.usedAt),
         gt(depositCredit.expiresAt, now),
-        sql`lower(${appointment.clientEmail}) = ${email.trim().toLowerCase()}`,
+        email === null ? undefined : sql`lower(${appointment.clientEmail}) = ${email.trim().toLowerCase()}`,
       ),
     )
     .orderBy(asc(depositCredit.expiresAt), asc(depositCredit.id));
@@ -253,6 +254,30 @@ export async function matchSavedDeposits(
     cents += credit.amountCents;
   }
   return { creditIds: picked, cents };
+}
+
+// Gasta estos depósitos en esta cita, en la misma transacción que la crea. false si alguno ya se
+// usó o caducó: entonces quien llama deshace la transacción.
+export async function spendDeposits(tx: Tx, creditIds: number[], appointmentId: number, now: Date): Promise<boolean> {
+  if (creditIds.length === 0) return false;
+  const used = await tx
+    .update(depositCredit)
+    .set({ usedAt: now, usedAppointmentId: appointmentId })
+    .where(and(inArray(depositCredit.id, creditIds), isNull(depositCredit.usedAt), gt(depositCredit.expiresAt, now)))
+    .returning({ id: depositCredit.id });
+  return used.length === creditIds.length;
+}
+
+// La cita no llegó a hacerse (Koibox no la aceptó): sus depósitos vuelven a estar guardados, con la
+// caducidad que tenían, y la cita deja de constar como pagada.
+export async function giveDepositsBack(tx: Tx, appointmentId: number): Promise<void> {
+  const freed = await tx
+    .update(depositCredit)
+    .set({ usedAt: null, usedAppointmentId: null })
+    .where(eq(depositCredit.usedAppointmentId, appointmentId))
+    .returning({ id: depositCredit.id });
+  if (freed.length === 0) return;
+  await tx.update(appointment).set({ depositPaidAt: null }).where(eq(appointment.id, appointmentId));
 }
 
 // Las partes del depósito de unos servicios (los que pide la reserva, en su orden)

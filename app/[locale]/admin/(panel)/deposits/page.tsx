@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { DateTime } from "luxon";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CancelButton } from "@/components/admin/cancel-button";
+import { DepositSections } from "@/components/admin/deposit-sections";
 import { Dot, PageHeader, SectionLabel, textAction } from "@/components/admin/panel-ui";
 import { PanelSkeleton } from "@/components/admin/panel-skeleton";
 import { ValidateButton } from "@/components/admin/validate-button";
@@ -32,7 +33,11 @@ export default async function DepositsPage({ params }: Props) {
 
   return (
     <section className="space-y-6">
-      <PageHeader title={t("title")} description={t("intro")} />
+      <PageHeader title={t("title")} />
+      <Suspense fallback={<div className="h-12" />}>
+        <DepositSections locale={locale} active="pending" />
+      </Suspense>
+      <p className="max-w-3xl text-sm text-muted-foreground">{t("intro")}</p>
       <Suspense fallback={<PanelSkeleton />}>
         <DepositsContent locale={locale} />
       </Suspense>
