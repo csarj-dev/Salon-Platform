@@ -166,6 +166,7 @@
       "booking": "You can book up to {days} days ahead and at least {hours, plural, one {# hour} other {# hours}} before the appointment. Your booking is confirmed when you receive the confirmation.",
       "depositTitle": "Deposit",
       "depositCard": "Some services require a deposit when booking, paid by card at that moment. The time slot is held for {minutes} minutes while you pay; if the payment isn't completed, it is released.",
+      "depositLink": "If the salon books the appointment for you (by phone, WhatsApp or in person), we send you a link to pay it by card. In that case the slot is held for {hours, plural, one {# hour} other {# hours}} at most, and never past the appointment time; the link shows the exact deadline. If it isn't paid in time, the slot is released.",
       "depositOther": "Some services require a deposit when booking. We explain how to pay it when you confirm; the slot is held for {hours, plural, one {# hour} other {# hours}} waiting for the payment and released if it doesn't arrive.",
       "depositCounts": "The deposit is deducted from the price of the service on the day of the appointment.",
       "cancelTitle": "Cancelling or changing",

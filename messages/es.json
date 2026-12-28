@@ -166,6 +166,7 @@
       "booking": "Puedes reservar con hasta {days} días de antelación y al menos {hours, plural, one {# hora} other {# horas}} antes de la cita. La reserva queda confirmada cuando recibes la confirmación.",
       "depositTitle": "Depósito",
       "depositCard": "Algunos servicios piden un depósito al reservar, que se paga con tarjeta en ese momento. La hora se guarda {minutes} minutos mientras pagas; si no se completa el pago, se libera.",
+      "depositLink": "Si la cita te la apunta el salón (por teléfono, por WhatsApp o en persona), te mandamos un enlace para pagarlo con tarjeta. En ese caso la hora se guarda {hours, plural, one {# hora} other {# horas}} como máximo, y nunca más allá de la hora de la cita; el plazo exacto lo ves en el enlace. Si no se paga a tiempo, se libera.",
       "depositOther": "Algunos servicios piden un depósito al reservar. Te explicamos cómo pagarlo al confirmar; la hora se guarda {hours, plural, one {# hora} other {# horas}} esperando el pago y, si no llega, se libera.",
       "depositCounts": "El depósito se descuenta del precio del servicio el día de la cita.",
       "cancelTitle": "Anular o cambiar la cita",
