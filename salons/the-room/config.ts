@@ -68,6 +68,10 @@ const config = {
     // en las tres cuentas, poner false para que la clienta no reciba dos.
     reminders: true,
   },
+  // Valoraciones: por decidir con las dueñas si se publican solas («auto») o las revisan antes
+  // («review») y si sale la profesional. Falta el enlace de Google de cada local:
+  //   googleUrls: { "the-room-studio": "https://g.page/r/…/review", "the-room-micropigmentacion": "…" }
+  reviews: { enabled: true, publish: "auto", showStaff: true },
   theme: {
     background: "#f7f1ea",
     foreground: "#231f20",

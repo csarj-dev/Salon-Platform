@@ -20,6 +20,92 @@
     "galleryTitle": "Nuestros trabajos",
     "locationsTitle": "Dónde encontrarnos"
   },
+  "HomeReviews": {
+    "title": "Lo que dicen las clientas",
+    "average": "{average} de 5",
+    "count": "{count, plural, one {# valoración} other {# valoraciones}}",
+    "stars": "{n} de 5 estrellas",
+    "anonymous": "Clienta de {salon}",
+    "serviceWith": "{service} con {staff}",
+    "reply": "Respuesta de {salon}:",
+    "more": "Ver más valoraciones",
+    "rules": "Solo puede valorar quien ha tenido una cita. Publicamos las buenas y las malas, salvo las que la clienta prefiere no enseñar. Solo ocultamos comentarios con insultos o datos personales, y sus estrellas siguen contando."
+  },
+  "Review": {
+    "metaTitle": "Valora tu cita",
+    "title": "¿Qué tal tu cita, {name}?",
+    "what": "{service} con {staff} · {day}",
+    "stars": "Tu puntuación",
+    "starLabel": "{n} de 5",
+    "words": {
+      "1": "Mal",
+      "2": "Regular",
+      "3": "Bien",
+      "4": "Muy bien",
+      "5": "Me encantó"
+    },
+    "pick": "Elige de 1 a 5 estrellas",
+    "comment": "Cuéntanos algo más",
+    "optional": "(si quieres)",
+    "where": "¿Dónde la enseñamos?",
+    "places": {
+      "web": "En la web, como «{name}»",
+      "anonymous": "En la web, sin mi nombre",
+      "private": "Solo para el salón, sin publicarla"
+    },
+    "send": "Enviar valoración",
+    "save": "Guardar cambios",
+    "sending": "Enviando…",
+    "back": "Cancelar",
+    "note": "Puedes cambiarla o borrarla con este mismo enlace durante {days} días.",
+    "privacy": "Privacidad",
+    "thanks": "Gracias, {name}",
+    "saved": "Hemos guardado tu valoración.",
+    "outOf": "{n} de 5 estrellas",
+    "shown": {
+      "web": "Se ve en la web como «{name}».",
+      "anonymous": "Se ve en la web sin tu nombre.",
+      "private": "Solo la ve el salón.",
+      "starsOnly": "Tus estrellas cuentan en la media de la web.",
+      "waiting": "Tu comentario saldrá en la web cuando el salón lo revise. Tus estrellas ya cuentan en la media.",
+      "hidden": "El salón ha ocultado tu comentario en la web. Tus estrellas siguen contando."
+    },
+    "change": "Cambiarla o borrarla",
+    "remove": "Borrar mi valoración",
+    "confirmRemove": "¿Seguro que quieres borrarla? No se puede deshacer.",
+    "removeYes": "Sí, borrarla",
+    "removing": "Borrando…",
+    "removed": "Hemos borrado tu valoración. Ya no cuenta ni se ve en ningún sitio.",
+    "googleTitle": "¿Nos ayudas también en Google?",
+    "googleText": "Ahí nos encuentra quien aún no nos conoce.",
+    "googlePaste": "Puedes pegar lo que ya has escrito.",
+    "copy": "Copiar mi comentario",
+    "copied": "Copiado",
+    "copyError": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
+    "google": "Escribir en Google",
+    "wrongTitle": "¿Algo no quedó como querías?",
+    "wrongText": "Escríbenos y lo vemos contigo.",
+    "whatsapp": "Escribir por WhatsApp",
+    "whatsappMessage": "Hola, soy {name}. Os escribo por mi cita del {day} ({service}).",
+    "bookAgain": "Reservar otra cita",
+    "closedTitle": "Este enlace ya no vale",
+    "closedText": "Las valoraciones se pueden escribir o cambiar durante {days} días. Si quieres contarnos algo, escríbenos.",
+    "notYetTitle": "Todavía no puedes valorar esta cita",
+    "notYetText": "Podrás hacerlo cuando la cita conste como realizada.",
+    "stop": {
+      "metaTitle": "Correos de valoración",
+      "title": "¿Dejamos de preguntarte?",
+      "text": "No te pediremos más que valores tus citas. Los correos de tus reservas (confirmación, cambios y recordatorios) te seguirán llegando.",
+      "button": "No recibir más estos correos",
+      "done": "Hecho. No te lo volveremos a preguntar."
+    },
+    "errors": {
+      "invalid": "Elige las estrellas y revisa que el comentario no pase de 600 caracteres.",
+      "notFound": "No encontramos esta cita.",
+      "closed": "El enlace ya no vale.",
+      "server": "No se pudo guardar. Inténtalo otra vez."
+    }
+  },
   "Nav": {
     "label": "Principal",
     "services": "Servicios",
@@ -90,20 +176,23 @@
         {
           "title": "Qué datos guardamos",
           "paragraphs": [
-            "Al reservar: tu nombre, tu móvil y tu correo, y los datos de la cita (servicio, profesional, día y hora). Si pagas un depósito con tarjeta, el pago lo procesa el banco: nosotros no vemos ni guardamos los datos de tu tarjeta, solo si el pago se hizo y su referencia."
+            "Al reservar: tu nombre, tu móvil y tu correo, y los datos de la cita (servicio, profesional, día y hora). Si pagas un depósito con tarjeta, el pago lo procesa el banco: nosotros no vemos ni guardamos los datos de tu tarjeta, solo si el pago se hizo y su referencia.",
+            { "reviews": "Si valoras tu cita: las estrellas, tu comentario y si quieres que se vea en la web con tu nombre y la inicial del apellido, sin él, o que solo la vea el salón." }
           ]
         },
         {
           "title": "Para qué",
           "paragraphs": [
             "Para gestionar tu cita: confirmarla, mandarte el recordatorio y avisarte si cambia o se anula, gestionar el depósito y atenderte si nos escribes.",
-            "No usamos tus datos para publicidad ni los vendemos a nadie."
+            "No usamos tus datos para publicidad ni los vendemos a nadie.",
+            { "reviews": "Si has venido, te mandamos un correo al día siguiente para preguntarte qué tal fue. Es uno por cita y puedes dejar de recibirlo desde el propio correo." }
           ]
         },
         {
           "title": "Base legal",
           "paragraphs": [
-            "Tratamos tus datos porque son necesarios para darte el servicio que pides al reservar (artículo 6.1.b del RGPD). Las facturas y los datos de pago se guardan porque lo exige la ley (artículo 6.1.c). La casilla del formulario confirma que has leído esta política y las condiciones de la reserva."
+            "Tratamos tus datos porque son necesarios para darte el servicio que pides al reservar (artículo 6.1.b del RGPD). Las facturas y los datos de pago se guardan porque lo exige la ley (artículo 6.1.c). La casilla del formulario confirma que has leído esta política y las condiciones de la reserva.",
+            { "reviews": "Te pedimos la valoración por nuestro interés legítimo en saber si el servicio fue bueno (artículo 6.1.f), y puedes oponerte cuando quieras. La publicamos en la web solo si tú lo eliges (artículo 6.1.a). Puedes cambiarla o borrarla con el enlace del correo durante 30 días y, después, escribiendo a {email}." }
           ]
         },
         {
@@ -454,13 +543,15 @@
       "deposits": "Depósitos",
       "payments": "Reservas web",
       "users": "Usuarios",
+      "reviews": "Valoraciones",
+      "reviewsCount": "{count} por atender",
       "pendingCount": "{count} depósitos pendientes",
       "collectors": "Cobros",
       "koibox": "Koibox",
       "help": "Ayuda"
     },
-    "help": {"title": "Ayuda", "intro": "Cómo se usa el panel, pantalla por pantalla. Solo ves lo que tu usuario puede hacer.", "print": "Imprimir la guía", "printedFor": "Guía de uso del panel de {salon} · {date}", "toc": "En esta página", "sections": {"overview": {"title": "Cómo está organizado", "paragraphs": ["Arriba tienes las secciones: Citas (la agenda), Depósitos, Reservas web, Cobros, Koibox y Usuarios. Cada persona ve solo las que su usuario puede usar.", "El botón «Actualizar» vuelve a cargar los datos de la pantalla sin perder dónde estás. Úsalo si alguien acaba de cambiar algo desde otro ordenador."]}, "agenda": {"title": "La agenda", "paragraphs": ["En Citas eliges Día, Semana o Mes, y con las flechas pasas de un día a otro. «Hoy» te devuelve al día de hoy.", "Arriba puedes filtrar por local y elegir si salen solo las profesionales que trabajan ese día o todas.", "Cada cita tiene un color según su estado: confirmada, falta el depósito, no al día en Koibox… La leyenda está encima de la agenda. Las franjas grises son ausencias o bloqueos, y los huecos libres se ven en blanco.", "Pulsa una cita para abrir su ficha a la derecha: la clienta, sus servicios, el depósito, los correos enviados y si está al día en Koibox. En la vista Lista puedes buscar por nombre o teléfono y ver todas las citas de una clienta."]}, "new": {"title": "Crear una cita", "paragraphs": ["Pulsa «+ Nueva cita» o directamente un hueco libre de la agenda (así ya salen la profesional, el día y la hora).", "Escribe el móvil de la clienta: si ya ha venido, salen su nombre y su correo solos. Da igual cómo lo escribas (con +34, con espacios…): es la misma clienta.", "Elige uno o varios servicios, en el orden en que se hacen. La duración es la suma, pero puedes cambiarla.", "Depósito: «Mandarle el enlace de pago por WhatsApp» (se abre su ficha con el botón para mandárselo; la cita queda en «Falta el depósito» hasta que pague y, si no paga a tiempo, se anula sola), «Ya lo ha pagado» o «Sin depósito». Si la clienta tiene un depósito guardado que vale para esos servicios, sale además «Usar su depósito guardado»: la cita queda confirmada sin pagar nada más. Si tiene correo, le llega la confirmación o, si falta el depósito, el enlace para pagarlo.", "Si la hora está fuera del turno, en una ausencia o encima de un bloqueo, el panel te avisa y te pide que lo confirmes."]}, "change": {"title": "Mover, anular y avisar", "paragraphs": ["Para cambiar la hora, el día, la duración o la profesional, abre la ficha y pulsa «Mover cita», o arrastra la cita en la agenda. La clienta recibe un correo con el cambio.", "Para anular, usa el botón de la ficha. Si la clienta ya había pagado el depósito y anula con tiempo, puedes pulsar «Guardar el depósito» para que lo use en otra cita.", "Desde la ficha también puedes reenviar el último correo o escribirle por WhatsApp con un mensaje ya preparado."]}, "deposits": {"title": "Depósitos", "paragraphs": ["Aquí están las citas que esperan el pago del depósito, con el tiempo que les queda. Cuando la clienta pague por Bizum o transferencia, pulsa «Validar depósito» y la cita queda confirmada.", "Si no paga a tiempo, la cita caduca sola y el hueco vuelve a estar libre. Las caducadas de los últimos 14 días salen abajo, por si quieres escribirle.", "Los depósitos pagados con tarjeta en la web se confirman solos: no hay que validarlos.",
-            "En «Guardados» están los depósitos de clientas que anularon a tiempo o pagaron el servicio entero en caja: cuáles puede usar, cuáles ya usó (y en qué cita) y cuáles caducaron. Arriba salen los que caducan pronto, con «Recordárselo» para escribirle por WhatsApp."]}, "payments": {"title": "Reservas web (pagos con tarjeta)", "paragraphs": ["Todo lo que se cobra con tarjeta en la web, semana a semana y por cuenta. Cada pago dice si ya está apuntado como venta «Online» en Koibox («Cuadrada») o qué falta.", "Si sale el recuadro rojo «Pagos que llegaron tarde», es que el banco cobró cuando la cita ya no esperaba el depósito (por ejemplo, porque había caducado). Abre la cita y devuélvelo o habla con la clienta.", "Para devolver un pago, abre la ficha de la cita y pulsa «Devolver». Solo pueden hacerlo las dueñas."]}, "koibox": {"title": "Koibox", "paragraphs": ["Las citas de la web y del panel se apuntan solas en Koibox, en la cuenta de la profesional que hace el servicio.", "Lo que cambiéis en Koibox llega solo al panel: una cita anulada, movida, marcada como realizada o como «perdida» (no vino). Lo normal es que llegue al momento; si no, en 15 minutos como mucho. Para no esperar, pulsa «Comprobar en Koibox» en la ficha.", "Las citas creadas directamente en Koibox salen en la agenda en gris. Si quieres gestionarlas desde aquí (correos, depósito), pulsa «Gestionar desde la app».", "Si una cita no llegó a Koibox, su ficha lo dice y puedes pulsar «Reintentar». Si Koibox no responde, la agenda avisa arriba y sigue funcionando con nuestros datos."]}, "settings": {"title": "Cobros y Koibox (dueñas)", "paragraphs": ["En Cobros ves quién cobra los depósitos de cada profesional y cómo (tarjeta o instrucciones).", "En Koibox → «Emparejar con Koibox» se enlaza cada profesional y cada servicio con su equivalente en Koibox. Sin ese enlace, esa profesional o ese servicio no tienen horas en la web."]}, "users": {"title": "Usuarios", "paragraphs": ["Aquí se da de alta al equipo y se elige qué puede hacer cada persona (recepción, dueña…). Cada una entra con su correo y su contraseña: no compartáis usuarios."]}, "faq": {"title": "Si algo no va", "paragraphs": ["«No veo un cambio que acaban de hacer»: pulsa «Actualizar».", "«La clienta no recibió el correo»: en la ficha se ve si se envió y cuándo. Revisa que el correo esté bien escrito y pulsa «Reenviar correo».", "«Una profesional no tiene horas en la web»: mira que tenga turno ese día y, si usáis Koibox, que esté enlazada en «Emparejar con Koibox».", "Para cualquier otra cosa, escribe a quien os da soporte con una captura de la pantalla."]}}},
+    "help": {"title": "Ayuda", "intro": "Cómo se usa el panel, pantalla por pantalla. Solo ves lo que tu usuario puede hacer.", "print": "Imprimir la guía", "printedFor": "Guía de uso del panel de {salon} · {date}", "toc": "En esta página", "sections": {"overview": {"title": "Cómo está organizado", "paragraphs": ["Arriba tienes las secciones: Citas (la agenda), Depósitos, Reservas web, Valoraciones, Cobros, Koibox y Usuarios. Cada persona ve solo las que su usuario puede usar.", "El botón «Actualizar» vuelve a cargar los datos de la pantalla sin perder dónde estás. Úsalo si alguien acaba de cambiar algo desde otro ordenador."]}, "agenda": {"title": "La agenda", "paragraphs": ["En Citas eliges Día, Semana o Mes, y con las flechas pasas de un día a otro. «Hoy» te devuelve al día de hoy.", "Arriba puedes filtrar por local y elegir si salen solo las profesionales que trabajan ese día o todas.", "Cada cita tiene un color según su estado: confirmada, falta el depósito, no al día en Koibox… La leyenda está encima de la agenda. Las franjas grises son ausencias o bloqueos, y los huecos libres se ven en blanco.", "Pulsa una cita para abrir su ficha a la derecha: la clienta, sus servicios, el depósito, los correos enviados y si está al día en Koibox. En la vista Lista puedes buscar por nombre o teléfono y ver todas las citas de una clienta."]}, "new": {"title": "Crear una cita", "paragraphs": ["Pulsa «+ Nueva cita» o directamente un hueco libre de la agenda (así ya salen la profesional, el día y la hora).", "Escribe el móvil de la clienta: si ya ha venido, salen su nombre y su correo solos. Da igual cómo lo escribas (con +34, con espacios…): es la misma clienta.", "Elige uno o varios servicios, en el orden en que se hacen. La duración es la suma, pero puedes cambiarla.", "Depósito: «Mandarle el enlace de pago por WhatsApp» (se abre su ficha con el botón para mandárselo; la cita queda en «Falta el depósito» hasta que pague y, si no paga a tiempo, se anula sola), «Ya lo ha pagado» o «Sin depósito». Si la clienta tiene un depósito guardado que vale para esos servicios, sale además «Usar su depósito guardado»: la cita queda confirmada sin pagar nada más. Si tiene correo, le llega la confirmación o, si falta el depósito, el enlace para pagarlo.", "Si la hora está fuera del turno, en una ausencia o encima de un bloqueo, el panel te avisa y te pide que lo confirmes."]}, "change": {"title": "Mover, anular y avisar", "paragraphs": ["Para cambiar la hora, el día, la duración o la profesional, abre la ficha y pulsa «Mover cita», o arrastra la cita en la agenda. La clienta recibe un correo con el cambio.", "Para anular, usa el botón de la ficha. Si la clienta ya había pagado el depósito y anula con tiempo, puedes pulsar «Guardar el depósito» para que lo use en otra cita.", "Desde la ficha también puedes reenviar el último correo o escribirle por WhatsApp con un mensaje ya preparado."]}, "deposits": {"title": "Depósitos", "paragraphs": ["Aquí están las citas que esperan el pago del depósito, con el tiempo que les queda. Cuando la clienta pague por Bizum o transferencia, pulsa «Validar depósito» y la cita queda confirmada.", "Si no paga a tiempo, la cita caduca sola y el hueco vuelve a estar libre. Las caducadas de los últimos 14 días salen abajo, por si quieres escribirle.", "Los depósitos pagados con tarjeta en la web se confirman solos: no hay que validarlos.",
+            "En «Guardados» están los depósitos de clientas que anularon a tiempo o pagaron el servicio entero en caja: cuáles puede usar, cuáles ya usó (y en qué cita) y cuáles caducaron. Arriba salen los que caducan pronto, con «Recordárselo» para escribirle por WhatsApp."]}, "payments": {"title": "Reservas web (pagos con tarjeta)", "paragraphs": ["Todo lo que se cobra con tarjeta en la web, semana a semana y por cuenta. Cada pago dice si ya está apuntado como venta «Online» en Koibox («Cuadrada») o qué falta.", "Si sale el recuadro rojo «Pagos que llegaron tarde», es que el banco cobró cuando la cita ya no esperaba el depósito (por ejemplo, porque había caducado). Abre la cita y devuélvelo o habla con la clienta.", "Para devolver un pago, abre la ficha de la cita y pulsa «Devolver». Solo pueden hacerlo las dueñas."]}, "reviews": {"title":"Valoraciones","paragraphs":["Al día siguiente de la cita, si consta como realizada en Koibox, la clienta recibe un correo para puntuarla de 1 a 5 estrellas. No hay que hacer nada: es un solo correo por cita y puede pedir que no le preguntemos más.","Ella decide si se ve en la web con su nombre («Laura G.»), sin él, o si es solo para vosotras. Puede cambiarla o borrarla durante 30 días.","En «Por atender» están las que tienen comentario y aún no habéis respondido, y las malas notas que solo veis vosotras. «Responder» publica vuestra respuesta debajo de su comentario; a las que son solo para el salón se les escribe por WhatsApp. Si no hace falta contestar, pulsa «Ya está atendida».","«Ocultar comentario» es solo para insultos o datos personales. Las estrellas siguen contando en la media: la ley no permite esconder las malas opiniones."]}, "koibox": {"title": "Koibox", "paragraphs": ["Las citas de la web y del panel se apuntan solas en Koibox, en la cuenta de la profesional que hace el servicio.", "Lo que cambiéis en Koibox llega solo al panel: una cita anulada, movida, marcada como realizada o como «perdida» (no vino). Lo normal es que llegue al momento; si no, en 15 minutos como mucho. Para no esperar, pulsa «Comprobar en Koibox» en la ficha.", "Las citas creadas directamente en Koibox salen en la agenda en gris. Si quieres gestionarlas desde aquí (correos, depósito), pulsa «Gestionar desde la app».", "Si una cita no llegó a Koibox, su ficha lo dice y puedes pulsar «Reintentar». Si Koibox no responde, la agenda avisa arriba y sigue funcionando con nuestros datos."]}, "settings": {"title": "Cobros y Koibox (dueñas)", "paragraphs": ["En Cobros ves quién cobra los depósitos de cada profesional y cómo (tarjeta o instrucciones).", "En Koibox → «Emparejar con Koibox» se enlaza cada profesional y cada servicio con su equivalente en Koibox. Sin ese enlace, esa profesional o ese servicio no tienen horas en la web."]}, "users": {"title": "Usuarios", "paragraphs": ["Aquí se da de alta al equipo y se elige qué puede hacer cada persona (recepción, dueña…). Cada una entra con su correo y su contraseña: no compartáis usuarios."]}, "faq": {"title": "Si algo no va", "paragraphs": ["«No veo un cambio que acaban de hacer»: pulsa «Actualizar».", "«La clienta no recibió el correo»: en la ficha se ve si se envió y cuándo. Revisa que el correo esté bien escrito y pulsa «Reenviar correo».", "«Una profesional no tiene horas en la web»: mira que tenga turno ese día y, si usáis Koibox, que esté enlazada en «Emparejar con Koibox».", "Para cualquier otra cosa, escribe a quien os da soporte con una captura de la pantalla."]}}},
     "status": {
       "booked": "Confirmada",
       "pending_deposit": "Falta el depósito",
@@ -546,7 +637,8 @@
           "reminder": "recordatorio",
           "rescheduled": "cambio de la cita",
           "deposit_saved": "depósito guardado",
-          "deposit_pending": "falta el depósito"
+          "deposit_pending": "falta el depósito",
+          "review_request": "valorar la cita"
         }
       },
       "client": "Clienta",
@@ -972,6 +1064,70 @@
         }
       }
     },
+    "reviews": {
+      "title": "Valoraciones",
+      "intro": "Se piden solas por correo al día siguiente de la cita. {publish, select, auto {Salen en la web en cuanto llegan; aquí} other {Las estrellas cuentan desde el primer momento; el comentario sale en la web cuando lo publicas. Aquí}} puedes responder, u ocultar un comentario con insultos o datos personales.",
+      "introOff": "Ahora no se piden ni se enseñan en la web: están apagadas en la configuración del salón.",
+      "average": "Media de todas",
+      "outOf": "{average} de 5",
+      "none": "Todavía no hay",
+      "count": "{count, plural, one {# valoración} other {# valoraciones}}",
+      "inWeb": "en la web se ve {average}",
+      "notInWeb": "en la web salen a partir de {min}",
+      "spread": "Cómo se reparten",
+      "starsRow": "{n, plural, one {# estrella} other {# estrellas}}",
+      "byStaff": "Por profesional",
+      "tabsLabel": "Qué valoraciones ver",
+      "tabs": {
+        "all": "Todas · {count}",
+        "todo": "Por atender · {count}",
+        "low": "3 estrellas o menos · {count}",
+        "hidden": "Ocultas · {count}"
+      },
+      "staff": "Profesional",
+      "allStaff": "Todas las profesionales",
+      "stars": "{n} de 5 estrellas",
+      "serviceWith": "{service} con {staff}",
+      "noComment": "Sin comentario",
+      "yourReply": "Tu respuesta:",
+      "place": {
+        "web": "En la web",
+        "anonymous": "En la web, sin nombre",
+        "private": "Solo para el salón",
+        "hidden": "Comentario oculto",
+        "waiting": "Comentario sin publicar"
+      },
+      "reasons": {
+        "insults": "insultos",
+        "personal_data": "datos personales"
+      },
+      "reply": "Responder",
+      "editReply": "Cambiar la respuesta",
+      "replyLabel": "Tu respuesta a {name} (se ve en la web)",
+      "saveReply": "Guardar respuesta",
+      "removeReply": "Quitar la respuesta",
+      "cancel": "Cancelar",
+      "hide": "Ocultar comentario",
+      "hideQuestion": "¿Qué lleva el comentario?",
+      "hideInsults": "Insultos",
+      "hidePersonal": "Datos personales",
+      "hideNote": "Las estrellas siguen contando en la media. Si solo es una mala nota, mejor responde: esconder las malas engaña a quien la lee y la ley no lo permite.",
+      "show": "Volver a enseñarlo",
+      "publish": "Publicar comentario",
+      "handled": "Ya está atendida",
+      "whatsapp": "Escribirle por WhatsApp",
+      "whatsappLabel": "Escribir a {name} por WhatsApp",
+      "whatsappMessage": "Hola {name}, te escribimos de {salon}. Gracias por contarnos qué tal tu cita ({service}). Nos gustaría hablarlo contigo.",
+      "saving": "Guardando…",
+      "empty": "No hay ninguna en este apartado.",
+      "emptyStaff": "No hay ninguna en este apartado con esa profesional.",
+      "limited": "Se enseñan las {count} más recientes.",
+      "errors": {
+        "invalid": "Revisa lo que has escrito: hasta 600 caracteres.",
+        "notFound": "Esa valoración ya no está o ha cambiado. Pulsa «Actualizar».",
+        "server": "No se pudo guardar. Inténtalo otra vez."
+      }
+    },
     "whatsapp": {
       "savedDepositReminder": "Hola {name}, te escribimos de {salon}. Te recordamos que tienes guardado un depósito de {amount} {what, select, none {} other {({what}) }}que puedes usar hasta el {date}. Contéstanos y te buscamos hora, o reserva en la web y elige «Tengo un depósito guardado».",
       "savedDepositExpired": "Hola {name}, te escribimos de {salon}. Tu depósito guardado de {amount} caducó el {date}. Si quieres volver a reservar, contéstanos y te ayudamos.",
@@ -1330,6 +1486,9 @@
         "payments": {
           "refund": { "label": "Devolver pagos", "hint": "Devolver a la tarjeta un pago con tarjeta" }
         },
+        "reviews": {
+          "manage": { "label": "Valoraciones", "hint": "Ver las notas, responder y ocultar comentarios" }
+        },
         "reports": {
           "view": { "label": "Informes", "hint": "Cuando existan" }
         },
@@ -1350,6 +1509,19 @@
     }
   },
   "Email": {
+    "reviewRequest": {
+      "subject": "¿Qué tal tu cita en {salon}?",
+      "preheader": "Se tarda menos de un minuto.",
+      "intro": "Gracias por venir. ¿Qué tal fue tu cita del {day} con {staff} ({service})?",
+      "stars": "Toca las estrellas que le darías",
+      "starLabel": "{n, plural, one {# estrella} other {# estrellas}}",
+      "low": "Mal",
+      "high": "Muy bien",
+      "howTo": "Se tarda menos de un minuto y no hace falta registrarse. Después puedes añadir un comentario y elegir si se ve en la web.",
+      "expires": "El enlace vale {days} días y es solo para esta cita.",
+      "stopText": "¿Prefieres que no te preguntemos?",
+      "stop": "No recibir más estos correos"
+    },
     "depositPending": {"subject": "Falta el depósito para confirmar tu cita en {salon}", "preheader": "Paga {amount} antes del {due} para confirmarla.", "intro": "Te hemos guardado la hora, pero falta el depósito de {amount} para confirmar tu cita. Puedes pagarlo hasta el {due}; si no, la hora se libera.", "after": "En cuanto lo recibamos, te mandamos la confirmación.", "button": "Pagar el depósito"},
     "depositCode": {"subject": "Tu código: {code} · {salon}", "preheader": "Tu código es {code}", "greeting": "Hola,", "intro": "Este es tu código para usar tu depósito guardado de {amount} en {salon}:", "codeLabel": "Código", "expires": "Caduca en 10 minutos.", "ignore": "Si no lo has pedido tú, ignora este correo: sin el código nadie puede usar tu depósito."},
     "depositSaved": {"subject": "Te hemos guardado tu depósito · {salon}", "preheader": "{amount} para tu próxima cita, hasta el {date}.", "intro": "Como has pagado entero el servicio de tu cita del {when} ({service}), tu depósito de {amount} queda guardado para tu próxima cita de los mismos servicios, hasta el {date}.", "introCancelled": "Tu cita del {when} ({service}) quedó anulada y tu depósito de {amount} queda guardado para tu próxima cita de los mismos servicios, hasta el {date}.", "howTo": "Para usarlo, al reservar en la web elige «Tengo un depósito guardado»: te mandaremos un código a este correo.", "button": "Reservar cita"},

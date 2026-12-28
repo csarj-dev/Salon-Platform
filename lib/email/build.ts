@@ -1,6 +1,7 @@
 import { createTranslator } from "next-intl";
-import { appointmentUrl as urlOfAppointment, appUrl } from "../app-url";
-import { formatDateLong, formatDateTime, formatPrice } from "../format";
+import { appointmentUrl as urlOfAppointment, appUrl, reviewUrl } from "../app-url";
+import { formatDateLong, formatDateTime, formatDayLong, formatPrice } from "../format";
+import { REVIEW_LINK_DAYS } from "../review-rules";
 import type { SalonConfig } from "../salon-config";
 import type { EmailMessage } from "./driver";
 import { buildIcs } from "./ics";
@@ -12,8 +13,10 @@ export type Messages = Record<string, unknown>;
 // deposit_saved: se le guardó el depósito al cobrarle el servicio entero en caja (o, si recepción
 // anuló la cita en Koibox, al decidir el equipo guardárselo)
 // deposit_pending: recepción creó la cita con enlace de pago; lleva el enlace y hasta cuándo
+// review_request: al día siguiente de la cita, para que la valore
 export type EmailKind =
-  | "confirmation" | "cancellation" | "reminder" | "rescheduled" | "deposit_saved" | "deposit_pending";
+  | "confirmation" | "cancellation" | "reminder" | "rescheduled" | "deposit_saved" | "deposit_pending"
+  | "review_request";
 
 export type EmailData = {
   appointmentId: number;
@@ -169,6 +172,33 @@ export function buildAppointmentEmail(
       button: { label: t("depositPending.button"), url: appointmentUrl },
     });
     return { subject: t("depositPending.subject", { salon }), html, text };
+  }
+
+  if (kind === "review_request") {
+    const url = reviewUrl(data.publicToken, data.locale, env);
+    const { html, text } = renderEmail({
+      ...layoutBase,
+      preheader: t("reviewRequest.preheader"),
+      intro: [
+        t("reviewRequest.intro", {
+          service: data.serviceName,
+          staff: data.staffName,
+          day: formatDayLong(data.startsAt, data.locale, config.timezone),
+        }),
+      ],
+      rows: [],
+      stars: {
+        title: t("reviewRequest.stars"),
+        items: [1, 2, 3, 4, 5].map((n) => ({ label: t("reviewRequest.starLabel", { n }), url: `${url}?stars=${n}` })),
+        low: t("reviewRequest.low"),
+        high: t("reviewRequest.high"),
+        color: config.theme.star,
+        background: config.theme.muted,
+      },
+      outro: [t("reviewRequest.howTo"), t("reviewRequest.expires", { days: REVIEW_LINK_DAYS })],
+      footerLink: { text: t("reviewRequest.stopText"), label: t("reviewRequest.stop"), url: `${url}/stop` },
+    });
+    return { subject: t("reviewRequest.subject", { salon }), html, text };
   }
 
   const intro = [t(`${kind}.intro`)];

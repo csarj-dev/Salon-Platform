@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 // (lib/showcase-links.ts, heroCta). En la reserva no se repite: ya estás reservando.
 export type SiteCta = { href: string; label: string; external: boolean };
 
-const inBooking = (path: string) => path === "/booking" || path.startsWith("/booking/");
+// Al valorar una cita tampoco: ahí la acción es enviar la valoración.
+const inBooking = (path: string) => path === "/booking" || path.startsWith("/booking/") || path.startsWith("/review/");
 
 function CtaLink({ cta, className }: { cta: SiteCta; className: string }) {
   return cta.external ? (
