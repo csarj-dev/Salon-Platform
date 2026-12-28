@@ -3,13 +3,20 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { asc } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, pgClient } from "../db";
-import { appointment, client, location, service, staff } from "../db/schema";
+import {
+  appointment, client, location, locationService, schedule, service, staff, staffService, timeOff,
+} from "../db/schema";
 import { applyClientPhones, loadClientPhones, planClientPhones } from "../lib/client-phones";
 
 let ids: { loc: number; svc: number; ana: number };
 
+// Otros tests dejan filas: primero lo que apunta a profesionales, servicios y locales
 async function wipe() {
   await db.delete(appointment);
+  await db.delete(timeOff);
+  await db.delete(schedule);
+  await db.delete(locationService);
+  await db.delete(staffService);
   await db.delete(client);
   await db.delete(staff);
   await db.delete(service);
